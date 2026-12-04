@@ -49,7 +49,7 @@ footer{margin-top:34px;color:#94a3b8;font-size:11px;border-top:1px solid #eef2f6
 <div id="out"></div>
 <footer>
 Sales, sessions, the funnel, products and channels are GA4 (property 377736752). Purchase tracking started on 1 December 2026; the first full day is 2 December.
-Conversion rate = purchases ÷ sessions. Average order = revenue ÷ purchases. Tickets sold are GA4 items purchased; products group ticket types (adult, child) under one cruise.
+Conversion rate = purchases ÷ sessions. Average order = revenue ÷ purchases. Tickets sold are GA4 items purchased; ticket types (adult, child, infant) and the Chinese-language pages count under one cruise.
 Ad spend: Google Ads account 2501492105 bills in GBP and is converted at the fixed rate shown; Meta account act_372193305132471.
 Revenue per HK$1 of ad spend uses all online revenue, organic and direct included. Paid search revenue is GA4's last-click revenue from Google paid search.
 </footer>
@@ -72,7 +72,12 @@ function table(title, note, head, rows, tot) {
 }
 // Ticket types (adult, child) roll up to one product; add-ons are listed on their own.
 const ADDON = /^(upgrade|add |exclusive online offer|加購|升級)/i;
-const product = n => n.replace(/\s*[-–]\s*(adult|child|senior|成人|小童|兒童|長者)\s*$/i, "").trim();
+// The Chinese-language site sells the same cruises under Chinese names: count them with the English ones.
+const ZH = {"維多利亞港晚間航遊": "Evening Harbour Cruise", "維多利亞港日間航遊": "Daytime Harbour Cruise", "夜遊維多利亞港": "Late Evening Cruise",
+  "點心航遊": "Dim Sum Cruise", "下午茶航遊": "Afternoon Tea Cruise", "赤柱航遊": "Stanley Cruise",
+  "張保仔x聖誕老人探險之旅": "Santa's Adventure Cruise", "除夕倒數航遊 - 售罄!": "New Year's Eve Countdown Cruise - SOLD OUT!",
+  "維多利亞港晚間航遊及 Aqua 晚餐": "Aqualuna Evening Harbour Cruise & Aqua Dinner", "維多利亞港晚間航遊及胡同晚餐": "Aqualuna Evening Harbour Cruise & Hutong Dinner"};
+const product = n => { const k = n.replace(/\s*[-–]\s*(adult|child|infant|senior|成人|小童|兒童|嬰兒|長者)\s*$/i, "").trim(); return ZH[k] || k; };
 
 let D = null;
 async function load() {
@@ -135,7 +140,7 @@ function render() {
                  ["proceed_to_payment", "Went to payment"], ["purchase", "Purchased"]];
   const ev = e => sum(EV.filter(r => r.e === e), "n");
   const top = ev("view_item");
-  h += table("Booking funnel", "Times each step happened in the period (GA4 events). Of previous = share carried on from the step above.",
+  h += table("Booking funnel", "Times each step happened in the period (GA4 events). Of previous = share carried on from the step above. Checkout can start without an add-to-cart (booking straight from a cruise page), so that step can exceed 100%.",
     ["Step", "Events", "Of previous", "Of views"],
     steps.map(([e, l], i) => [`${l}<span class="bar" style="width:${top ? Math.round(ev(e) / top * 160) : 0}px"></span>`, n0(ev(e)),
       i ? pct(ev(e), ev(steps[i - 1][0])) : "–", pct(ev(e), top)]));
