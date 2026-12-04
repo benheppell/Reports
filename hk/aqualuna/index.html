@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aqua Luna — E-commerce</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#fff;color:#0f172a;padding:40px 16px;max-width:1180px;margin:0 auto}
+a.back{font-size:12px;color:#2563eb;text-decoration:none}
+h1{font-size:26px;font-weight:700;margin-top:8px}
+h2{font-size:17px;font-weight:700;margin:34px 0 4px}
+.sub,.note{color:#64748b;font-size:14px;margin:6px 0 4px;line-height:1.5}
+.note{font-size:12px;margin:0 0 10px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.stamp{font-size:12px;color:#94a3b8;margin-top:6px}
+select{font-family:inherit;font-size:14px;font-weight:600;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:6px}
+.kpi{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px}
+.kpi .lab{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#94a3b8;font-weight:700}
+.kpi .val{font-size:22px;font-weight:700;margin-top:6px}
+.kpi .meta{font-size:12px;color:#64748b;margin-top:3px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #eef2f6;white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;font-weight:700;border-bottom:1px solid #e2e8f0}
+th:first-child,td:first-child{text-align:left}
+td:first-child{white-space:normal;max-width:420px}
+tr.tot td{font-weight:700;background:#f8fafc}
+.ctx{color:#94a3b8}
+.err{color:#dc2626;padding:20px 0}
+.bar{display:inline-block;height:8px;background:#2563eb;border-radius:4px;vertical-align:middle;margin-left:8px;opacity:.75}
+button.copy{font-family:inherit;font-size:11px;font-weight:600;color:#2563eb;background:none;border:1px solid #bfdbfe;border-radius:8px;padding:3px 8px;cursor:pointer;margin-left:8px;vertical-align:middle}
+footer{margin-top:34px;color:#94a3b8;font-size:11px;border-top:1px solid #eef2f6;padding-top:12px;line-height:1.6}
+@media print{button.copy{display:none}}
+</style>
+</head>
+<body>
+<a class="back" href="/hk/">← Hong Kong</a>
+<div class="topbar">
+  <div>
+    <h1>Aqua Luna e-commerce</h1>
+    <div class="sub">Online ticket sales on aqualuna.com.hk from GA4, with Google Ads and Meta spend. Values in HK$.</div>
+    <div class="stamp" id="stamp">Loading…</div>
+  </div>
+  <label>Period&nbsp; <select id="period"></select></label>
+</div>
+<div id="out"></div>
+<footer>
+Sales, sessions, the funnel, products and channels are GA4 (property 377736752). Purchase tracking started on 1 December 2026; the first full day is 2 December.
+Conversion rate = purchases ÷ sessions. Average order = revenue ÷ purchases. Tickets sold are GA4 items purchased; products group ticket types (adult, child) under one cruise.
+Ad spend: Google Ads account 2501492105 bills in GBP and is converted at the fixed rate shown; Meta account act_372193305132471.
+Revenue per HK$1 of ad spend uses all online revenue, organic and direct included. Paid search revenue is GA4's last-click revenue from Google paid search.
+</footer>
+<script>
+const $ = s => document.querySelector(s);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const sum = (rows, f) => rows.reduce((t, r) => t + (Number(r[f]) || 0), 0);
+const n0 = v => v == null ? "–" : Math.round(v).toLocaleString("en-GB");
+let SYM = "HK$";
+const money = v => v == null ? "–" : SYM + Math.round(v).toLocaleString("en-GB");
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + "%" : "–";
+const dl = s => { const d = new Date(s + "T12:00:00"); return `${d.toLocaleDateString("en-GB", {weekday: "short"})} ${d.getDate()} ${MON[d.getMonth()]}`; };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function table(title, note, head, rows, tot) {
+  const id = "t" + Math.random().toString(36).slice(2, 8);
+  return `<h2>${title}<button class="copy" data-t="${id}">Copy</button></h2>${note ? `<div class="note">${note}</div>` : ""}
+  <div class="wrap"><table id="${id}"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>
+  ${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}
+  ${tot ? `<tr class="tot">${tot.map(c => `<td>${c}</td>`).join("")}</tr>` : ""}</tbody></table></div>`;
+}
+// Ticket types (adult, child) roll up to one product; add-ons are listed on their own.
+const ADDON = /^(upgrade|add |exclusive online offer|加購|升級)/i;
+const product = n => n.replace(/\s*[-–]\s*(adult|child|senior|成人|小童|兒童|長者)\s*$/i, "").trim();
+
+let D = null;
+async function load() {
+  try {
+    const r = await fetch("/.netlify/functions/ecom-report?site=aqualuna");
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    D = d; SYM = d.sym || "HK$"; periods(); render();
+  } catch (e) { $("#out").innerHTML = `<div class="err">Could not load: ${e.message}</div>`; $("#stamp").textContent = ""; }
+}
+
+function periods() {
+  const sel = $("#period"), end = new Date(D.end + "T12:00:00"), opts = [];
+  opts.push({v: `${D.first_full_day}|${D.end}`, t: `Since tracking started (${dl(D.first_full_day)} to ${dl(D.end)})`});
+  opts.push({v: `${D.end}|${D.end}`, t: `Yesterday (${dl(D.end)})`});
+  const s7 = new Date(end); s7.setDate(s7.getDate() - 6);
+  if (iso(s7) >= D.start) opts.push({v: `${iso(s7)}|${D.end}`, t: "Last 7 days"});
+  // ISO weeks, Monday to Sunday, newest first; the current week to date if it is not yet over.
+  const mon = new Date(end); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  for (let m = new Date(mon); ; m.setDate(m.getDate() - 7)) {
+    const sun = new Date(m); sun.setDate(sun.getDate() + 6);
+    if (iso(sun) < D.start) break;
+    const a = iso(m) < D.start ? D.start : iso(m), b = iso(sun) > D.end ? D.end : iso(sun);
+    opts.push({v: `${a}|${b}`, t: `Week of ${m.getDate()} ${MON[m.getMonth()]}${iso(sun) > D.end ? " (to date)" : ""}`});
+  }
+  sel.innerHTML = opts.map(o => `<option value="${o.v}">${o.t}</option>`).join("");
+  sel.onchange = render;
+}
+
+function render() {
+  const [a, b] = $("#period").value.split("|");
+  const inP = r => r.d >= a && r.d <= b;
+  const fx = Number(D.gbp_hkd) || 0;
+  $("#stamp").textContent = `${dl(a)} to ${dl(b)} · data to ${dl(D.end)} · updated ${new Date(D.updated_at).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}`;
+  const DY = D.daily.filter(inP), EV = D.events.filter(inP), IT = D.items.filter(inP), CH = D.channels.filter(inP),
+        PC = D.paid_campaigns.filter(inP), GG = D.google.filter(inP), MT = D.meta.filter(inP);
+  const rev = sum(DY, "revenue"), pur = sum(DY, "purchases"), ses = sum(DY, "sessions");
+  const gSpend = sum(GG, "cost_gbp") * fx, mSpend = sum(MT, "spend"), spend = gSpend + mSpend;
+  const tickets = sum(IT.filter(r => !ADDON.test(r.item)), "bought");
+  const paidRev = sum(CH.filter(r => r.ch === "Paid Search"), "revenue");
+
+  let h = `<div class="kpis">
+    <div class="kpi"><div class="lab">Revenue</div><div class="val">${money(rev)}</div><div class="meta">${n0(pur)} orders · ${n0(tickets)} tickets</div></div>
+    <div class="kpi"><div class="lab">Average order</div><div class="val">${money(pur ? rev / pur : null)}</div><div class="meta">${pur ? (tickets / pur).toFixed(1) : "–"} tickets per order</div></div>
+    <div class="kpi"><div class="lab">Conversion rate</div><div class="val">${pct(pur, ses)}</div><div class="meta">${n0(ses)} sessions</div></div>
+    <div class="kpi"><div class="lab">Ad spend</div><div class="val">${money(spend)}</div><div class="meta">Google ${money(gSpend)} · Meta ${money(mSpend)}</div></div>
+    <div class="kpi"><div class="lab">Revenue per HK$1 of ads</div><div class="val">${spend ? SYM + (rev / spend).toFixed(1) : "–"}</div><div class="meta">paid search ${money(paidRev)} on ${money(gSpend)} Google</div></div>
+  </div>`;
+
+  // Day by day
+  const gByDay = d => sum(GG.filter(r => r.d === d), "cost_gbp") * fx + sum(MT.filter(r => r.d === d), "spend");
+  h += table("Day by day", "",
+    ["Day", "Sessions", "Orders", "Conversion", "Revenue", "Average order", "Ad spend"],
+    [...DY].sort((x, y) => y.d.localeCompare(x.d)).map(r => [dl(r.d), n0(r.sessions), n0(r.purchases), pct(r.purchases, r.sessions),
+      money(r.revenue), money(r.purchases ? r.revenue / r.purchases : null), money(gByDay(r.d))]),
+    ["Total", n0(ses), n0(pur), pct(pur, ses), money(rev), money(pur ? rev / pur : null), money(spend)]);
+
+  // Funnel
+  const steps = [["view_item", "Viewed a cruise"], ["add_to_cart", "Added to cart"], ["begin_checkout", "Started checkout"],
+                 ["proceed_to_payment", "Went to payment"], ["purchase", "Purchased"]];
+  const ev = e => sum(EV.filter(r => r.e === e), "n");
+  const top = ev("view_item");
+  h += table("Booking funnel", "Times each step happened in the period (GA4 events). Of previous = share carried on from the step above.",
+    ["Step", "Events", "Of previous", "Of views"],
+    steps.map(([e, l], i) => [`${l}<span class="bar" style="width:${top ? Math.round(ev(e) / top * 160) : 0}px"></span>`, n0(ev(e)),
+      i ? pct(ev(e), ev(steps[i - 1][0])) : "–", pct(ev(e), top)]));
+
+  // Products (tickets) and add-ons
+  const P = new Map();
+  for (const r of IT) {
+    const k = ADDON.test(r.item) ? r.item : product(r.item);
+    const p = P.get(k) || {k, addon: ADDON.test(r.item), viewed: 0, carted: 0, bought: 0, revenue: 0};
+    p.viewed += r.viewed; p.carted += r.carted; p.bought += r.bought; p.revenue += r.revenue; P.set(k, p);
+  }
+  const prods = [...P.values()].filter(p => !p.addon && (p.bought || p.carted || p.viewed)).sort((x, y) => y.revenue - x.revenue || y.viewed - x.viewed);
+  const tRev = sum(prods, "revenue");
+  h += table("Cruises", "Tickets sold and revenue by cruise; adult and child tickets combined. Views are product page views.",
+    ["Cruise", "Views", "Added to cart", "Tickets sold", "Revenue", "Share of revenue"],
+    prods.map(p => [p.k, n0(p.viewed), n0(p.carted), n0(p.bought), money(p.revenue), pct(p.revenue, tRev)]),
+    ["Total", n0(sum(prods, "viewed")), n0(sum(prods, "carted")), n0(sum(prods, "bought")), money(tRev), "100%"]);
+  const adds = [...P.values()].filter(p => p.addon && (p.bought || p.carted)).sort((x, y) => y.revenue - x.revenue);
+  if (adds.length) h += table("Add-ons", `Extras bought with tickets. Attached to ${pct(sum(adds, "bought"), pur)} of orders by count.`,
+    ["Add-on", "Added to cart", "Bought", "Revenue"],
+    adds.map(p => [p.k, n0(p.carted), n0(p.bought), money(p.revenue)]),
+    ["Total", n0(sum(adds, "carted")), n0(sum(adds, "bought")), money(sum(adds, "revenue"))]);
+
+  // Channels
+  const chs = [...new Set(CH.map(r => r.ch))];
+  const c = (ch, f) => sum(CH.filter(r => r.ch === ch), f);
+  h += table("Where sales came from", "GA4 default channel of the session that bought.",
+    ["Channel", "Sessions", "Orders", "Conversion", "Revenue", "Share of revenue"],
+    chs.sort((x, y) => c(y, "revenue") - c(x, "revenue") || c(y, "sessions") - c(x, "sessions"))
+      .map(ch => [ch, n0(c(ch, "sessions")), n0(c(ch, "purchases")), pct(c(ch, "purchases"), c(ch, "sessions")), money(c(ch, "revenue")), pct(c(ch, "revenue"), sum(CH, "revenue"))]),
+    ["Total", n0(sum(CH, "sessions")), n0(sum(CH, "purchases")), pct(sum(CH, "purchases"), sum(CH, "sessions")), money(sum(CH, "revenue")), "100%"]);
+
+  // Paid search campaigns: GA4 outcome against Google cost
+  const camps = [...new Set([...PC.map(r => r.c), ...GG.map(r => r.campaign)])].filter(x => x && x !== "(not set)");
+  const pc = (k, f) => sum(PC.filter(r => r.c === k), f), gc = k => sum(GG.filter(r => r.campaign === k), "cost_gbp") * fx;
+  const gk = k => sum(GG.filter(r => r.campaign === k), "clicks");
+  if (camps.length) h += table("Google Ads campaigns", `Cost converted at £1 = ${SYM}${fx}. Orders and revenue are GA4 last-click from each campaign.`,
+    ["Campaign", "Clicks", "Cost", "Sessions", "Orders", "Revenue", "Revenue per HK$1"],
+    camps.sort((x, y) => pc(y, "revenue") - pc(x, "revenue") || gc(y) - gc(x))
+      .map(k => [k, n0(gk(k)), money(gc(k)), n0(pc(k, "sessions")), n0(pc(k, "purchases")), money(pc(k, "revenue")), gc(k) ? SYM + (pc(k, "revenue") / gc(k)).toFixed(1) : "–"]),
+    ["Total", n0(sum(GG, "clicks")), money(gSpend), n0(sum(PC, "sessions")), n0(sum(PC, "purchases")), money(sum(PC, "revenue")), gSpend ? SYM + (sum(PC, "revenue") / gSpend).toFixed(1) : "–"]);
+
+  $("#out").innerHTML = h;
+  document.querySelectorAll("button.copy").forEach(btn => btn.onclick = () => {
+    const t = document.getElementById(btn.dataset.t);
+    const tsv = [...t.rows].map(r => [...r.cells].map(c => c.innerText.trim()).join("\t")).join("\n");
+    navigator.clipboard.writeText(tsv).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1500); });
+  });
+}
+load();
+</script>
+</body>
+</html>
