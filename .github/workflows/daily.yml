@@ -2,6 +2,7 @@
 #   London daily bookings   GA4 bookings and users per day      -> public.london_daily_ga4
 #   Booking pipeline        five most recent weeks, all markets -> public.booking_pipeline
 #   Ads monitor             Meta, Google and SevenRooms by ISO week, 13 weeks + last year -> public.ads_monitor
+#   Aqua Luna e-commerce    GA4 ticket sales, funnel, items, channels, Google/Meta spend -> public.ecom_report
 #   Tripleseat              leads and events created in the last 14 days, events updated in the last 3
 #                           -> public.tripleseat_leads, public.tripleseat_events (skipped until the secrets exist)
 # The pace trackers need nothing here: Supabase refreshes their views itself (pg_cron).
@@ -56,6 +57,11 @@ jobs:
         continue-on-error: true
         run: python -m aqua.jobs.ads_monitor --write
 
+      - name: Aqua Luna e-commerce
+        id: aqualuna
+        continue-on-error: true
+        run: python -m aqua.jobs.aqualuna_ecom --write
+
       - name: Tripleseat
         id: tripleseat
         if: env.TRIPLESEAT_CLIENT_ID != ''
@@ -72,5 +78,5 @@ jobs:
         run: python -m aqua.jobs.tripleseat --account paris --daily --write
 
       - name: Fail if any job failed
-        if: steps.daily.outcome == 'failure' || steps.pipeline.outcome == 'failure' || steps.ads.outcome == 'failure' || steps.tripleseat.outcome == 'failure' || steps.tripleseat_paris.outcome == 'failure'
+        if: steps.daily.outcome == 'failure' || steps.pipeline.outcome == 'failure' || steps.ads.outcome == 'failure' || steps.aqualuna.outcome == 'failure' || steps.tripleseat.outcome == 'failure' || steps.tripleseat_paris.outcome == 'failure'
         run: exit 1
