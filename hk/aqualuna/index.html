@@ -7,52 +7,64 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'DM Sans',system-ui,sans-serif;background:#fff;color:#0f172a;padding:40px 16px;max-width:1180px;margin:0 auto}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#f4f6f9;color:#0f172a;padding:32px 16px 40px}
+.page{max-width:1180px;margin:0 auto}
 a.back{font-size:12px;color:#2563eb;text-decoration:none}
-h1{font-size:26px;font-weight:700;margin-top:8px}
-h2{font-size:17px;font-weight:700;margin:34px 0 4px}
-.sub,.note{color:#64748b;font-size:14px;margin:6px 0 4px;line-height:1.5}
-.note{font-size:12px;margin:0 0 10px}
-.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.stamp{font-size:12px;color:#94a3b8;margin-top:6px}
-select{font-family:inherit;font-size:14px;font-weight:600;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:6px}
-.kpi{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px}
-.kpi .lab{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#94a3b8;font-weight:700}
-.kpi .val{font-size:22px;font-weight:700;margin-top:6px}
-.kpi .meta{font-size:12px;color:#64748b;margin-top:3px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:8px 0 20px}
+h1{font-size:24px;font-weight:700}
+.stamp{font-size:12px;color:#94a3b8;margin-top:4px}
+select{font-family:inherit;font-size:14px;font-weight:600;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+.kpi,.card{background:#fff;border:1px solid #e5e9f0;border-radius:14px}
+.kpi{padding:16px 18px}
+.kpi .lab{font-size:12px;color:#64748b;font-weight:600}
+.kpi .val{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
+.kpi .meta{font-size:12px;color:#94a3b8;margin-top:4px}
+.row{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-bottom:12px}
+.row.even{grid-template-columns:1fr 1fr}
+.card{padding:16px 18px;min-width:0}
+.card h2{font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #eef2f6;white-space:nowrap}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;font-weight:700;border-bottom:1px solid #e2e8f0}
-th:first-child,td:first-child{text-align:left}
-td:first-child{white-space:normal;max-width:420px}
-tr.tot td{font-weight:700;background:#f8fafc}
-.ctx{color:#94a3b8}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid #f0f3f7;white-space:nowrap}
+th{font-size:11px;color:#94a3b8;font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{white-space:normal}
+tr:last-child td{border-bottom:0}
+tr.tot td{font-weight:700;border-top:1px solid #e5e9f0}
+.share{display:block;height:4px;background:#e8eef9;border-radius:2px;margin-top:5px;max-width:220px}
+.share i{display:block;height:100%;background:#2563eb;border-radius:2px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:6px}
+.chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.chart .b{width:100%;max-width:46px;background:#2563eb;border-radius:5px 5px 0 0;min-height:2px}
+.chart .v{font-size:11px;font-weight:600;color:#334155;margin-bottom:4px}
+.chart .x{font-size:11px;color:#94a3b8;margin-top:6px;white-space:nowrap}
+.chart .o{font-size:10px;color:#94a3b8}
+.fn{display:grid;grid-template-columns:110px 1fr 64px;align-items:center;gap:12px;font-size:13px;margin-bottom:10px}
+.fn .t{height:10px;background:#f0f3f7;border-radius:6px;overflow:hidden}
+.fn .f{height:100%;background:#2563eb;border-radius:6px}
+.fn .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.fn .p small{display:block;font-weight:500;color:#94a3b8;font-size:11px}
+.fn.last .f{background:#16a34a}
+button.copy{font-family:inherit;font-size:11px;font-weight:600;color:#94a3b8;background:none;border:0;cursor:pointer}
+button.copy:hover{color:#2563eb}
 .err{color:#dc2626;padding:20px 0}
-.bar{display:inline-block;height:8px;background:#2563eb;border-radius:4px;vertical-align:middle;margin-left:8px;opacity:.75}
-button.copy{font-family:inherit;font-size:11px;font-weight:600;color:#2563eb;background:none;border:1px solid #bfdbfe;border-radius:8px;padding:3px 8px;cursor:pointer;margin-left:8px;vertical-align:middle}
-footer{margin-top:34px;color:#94a3b8;font-size:11px;border-top:1px solid #eef2f6;padding-top:12px;line-height:1.6}
-@media print{button.copy{display:none}}
+footer{margin-top:18px;color:#94a3b8;font-size:11px;text-align:center}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.row,.row.even{grid-template-columns:1fr}.kpi .val{font-size:22px}}
+@media(max-width:420px){.fn{grid-template-columns:92px 1fr 56px}}
+@media print{button.copy,select{display:none}body{background:#fff}}
 </style>
 </head>
 <body>
+<div class="page">
 <a class="back" href="/hk/">← Hong Kong</a>
-<div class="topbar">
-  <div>
-    <h1>Aqua Luna e-commerce</h1>
-    <div class="sub">Online ticket sales on aqualuna.com.hk from GA4, with Google Ads and Meta spend. Values in HK$.</div>
-    <div class="stamp" id="stamp">Loading…</div>
-  </div>
-  <label>Period&nbsp; <select id="period"></select></label>
+<div class="top">
+  <div><h1>Aqua Luna e-commerce</h1><div class="stamp" id="stamp">Loading…</div></div>
+  <select id="period" aria-label="Period"></select>
 </div>
 <div id="out"></div>
-<footer>
-Sales, sessions, the funnel, products and channels are GA4 (property 377736752). Purchase tracking started on 1 December 2026; the first full day is 2 December.
-Conversion rate = purchases ÷ sessions. Average order = revenue ÷ purchases. Tickets sold are GA4 items purchased; ticket types (adult, child, infant) and the Chinese-language pages count under one cruise.
-Ad spend: Google Ads account 2501492105 bills in GBP and is converted at the fixed rate shown; Meta account act_372193305132471.
-Revenue per HK$1 of ad spend uses all online revenue, organic and direct included. Paid search revenue is GA4's last-click revenue from Google paid search.
-</footer>
+<footer id="foot"></footer>
+</div>
 <script>
 const $ = s => document.querySelector(s);
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -60,15 +72,19 @@ const sum = (rows, f) => rows.reduce((t, r) => t + (Number(r[f]) || 0), 0);
 const n0 = v => v == null ? "–" : Math.round(v).toLocaleString("en-GB");
 let SYM = "HK$";
 const money = v => v == null ? "–" : SYM + Math.round(v).toLocaleString("en-GB");
+const kmoney = v => v == null ? "–" : v >= 1e5 ? SYM + (v / 1e3).toFixed(0) + "k" : v >= 1e4 ? SYM + (v / 1e3).toFixed(1) + "k" : money(v);
 const pct = (a, b) => b ? (a / b * 100).toFixed(1) + "%" : "–";
 const dl = s => { const d = new Date(s + "T12:00:00"); return `${d.toLocaleDateString("en-GB", {weekday: "short"})} ${d.getDate()} ${MON[d.getMonth()]}`; };
+const ds = s => { const d = new Date(s + "T12:00:00"); return `${d.getDate()} ${MON[d.getMonth()]}`; };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-function table(title, note, head, rows, tot) {
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const bar = (v, max) => `<span class="share"><i style="width:${max ? Math.max(2, v / max * 100) : 0}%"></i></span>`;
+function card(title, head, rows, tot) {
   const id = "t" + Math.random().toString(36).slice(2, 8);
-  return `<h2>${title}<button class="copy" data-t="${id}">Copy</button></h2>${note ? `<div class="note">${note}</div>` : ""}
+  return `<div class="card"><h2>${title}<button class="copy" data-t="${id}">Copy</button></h2>
   <div class="wrap"><table id="${id}"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>
   ${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}
-  ${tot ? `<tr class="tot">${tot.map(c => `<td>${c}</td>`).join("")}</tr>` : ""}</tbody></table></div>`;
+  ${tot ? `<tr class="tot">${tot.map(c => `<td>${c}</td>`).join("")}</tr>` : ""}</tbody></table></div></div>`;
 }
 // Ticket types (adult, child) roll up to one product; add-ons are listed on their own.
 const ADDON = /^(upgrade|add |exclusive online offer|加購|升級)/i;
@@ -78,6 +94,11 @@ const ZH = {"維多利亞港晚間航遊": "Evening Harbour Cruise", "維多利�
   "張保仔x聖誕老人探險之旅": "Santa's Adventure Cruise", "除夕倒數航遊 - 售罄!": "New Year's Eve Countdown Cruise - SOLD OUT!",
   "維多利亞港晚間航遊及 Aqua 晚餐": "Aqualuna Evening Harbour Cruise & Aqua Dinner", "維多利亞港晚間航遊及胡同晚餐": "Aqualuna Evening Harbour Cruise & Hutong Dinner"};
 const product = n => { const k = n.replace(/\s*[-–]\s*(adult|child|infant|senior|成人|小童|兒童|嬰兒|長者)\s*$/i, "").trim(); return ZH[k] || k; };
+// Short labels for long add-on and campaign names.
+const addonLabel = n => /festive.*frame/i.test(n) ? "Festive photo frame" : /frame|相框/i.test(n) ? "Photo frame"
+  : /unlimited/i.test(n) ? "Unlimited drinks" : /mo[eë]t/i.test(n) ? "Mini Moët upgrade" : /sparkling tea|氣泡茶/i.test(n) ? "Sparkling tea upgrade"
+  : n.replace(/\s*(for |，|（)?\s*(HK\$|港幣).*$/i, "").slice(0, 40);
+const campLabel = n => /^\d+$/.test(n) ? "Campaign " + n : n.replace(/^search\s*>\s*/i, "");
 
 let D = null;
 async function load() {
@@ -86,16 +107,15 @@ async function load() {
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || r.status);
     D = d; SYM = d.sym || "HK$"; periods(); render();
-  } catch (e) { $("#out").innerHTML = `<div class="err">Could not load: ${e.message}</div>`; $("#stamp").textContent = ""; }
+  } catch (e) { $("#out").innerHTML = `<div class="err">Could not load: ${esc(e.message)}</div>`; $("#stamp").textContent = ""; }
 }
 
 function periods() {
   const sel = $("#period"), end = new Date(D.end + "T12:00:00"), opts = [];
-  opts.push({v: `${D.first_full_day}|${D.end}`, t: `Since tracking started (${dl(D.first_full_day)} to ${dl(D.end)})`});
-  opts.push({v: `${D.end}|${D.end}`, t: `Yesterday (${dl(D.end)})`});
+  opts.push({v: `${D.first_full_day}|${D.end}`, t: `Since ${ds(D.first_full_day)}`});
+  opts.push({v: `${D.end}|${D.end}`, t: "Yesterday"});
   const s7 = new Date(end); s7.setDate(s7.getDate() - 6);
   if (iso(s7) >= D.start) opts.push({v: `${iso(s7)}|${D.end}`, t: "Last 7 days"});
-  // ISO weeks, Monday to Sunday, newest first; the current week to date if it is not yet over.
   const mon = new Date(end); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   for (let m = new Date(mon); ; m.setDate(m.getDate() - 7)) {
     const sun = new Date(m); sun.setDate(sun.getDate() + 6);
@@ -111,77 +131,74 @@ function render() {
   const [a, b] = $("#period").value.split("|");
   const inP = r => r.d >= a && r.d <= b;
   const fx = Number(D.gbp_hkd) || 0;
-  $("#stamp").textContent = `${dl(a)} to ${dl(b)} · data to ${dl(D.end)} · updated ${new Date(D.updated_at).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}`;
+  $("#stamp").textContent = `${a === b ? dl(a) : dl(a) + " to " + dl(b)} · updated ${new Date(D.updated_at).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}`;
+  $("#foot").textContent = `GA4 (from ${ds(D.start)} ${D.start.slice(0, 4)}) · Google Ads converted from GBP at £1 = ${SYM}${fx} · conversion = orders ÷ sessions · values in ${SYM}`;
   const DY = D.daily.filter(inP), EV = D.events.filter(inP), IT = D.items.filter(inP), CH = D.channels.filter(inP),
         PC = D.paid_campaigns.filter(inP), GG = D.google.filter(inP), MT = D.meta.filter(inP);
   const rev = sum(DY, "revenue"), pur = sum(DY, "purchases"), ses = sum(DY, "sessions");
   const gSpend = sum(GG, "cost_gbp") * fx, mSpend = sum(MT, "spend"), spend = gSpend + mSpend;
   const tickets = sum(IT.filter(r => !ADDON.test(r.item)), "bought");
-  const paidRev = sum(CH.filter(r => r.ch === "Paid Search"), "revenue");
 
   let h = `<div class="kpis">
-    <div class="kpi"><div class="lab">Revenue</div><div class="val">${money(rev)}</div><div class="meta">${n0(pur)} orders · ${n0(tickets)} tickets</div></div>
-    <div class="kpi"><div class="lab">Average order</div><div class="val">${money(pur ? rev / pur : null)}</div><div class="meta">${pur ? (tickets / pur).toFixed(1) : "–"} tickets per order</div></div>
-    <div class="kpi"><div class="lab">Conversion rate</div><div class="val">${pct(pur, ses)}</div><div class="meta">${n0(ses)} sessions</div></div>
-    <div class="kpi"><div class="lab">Ad spend</div><div class="val">${money(spend)}</div><div class="meta">Google ${money(gSpend)} · Meta ${money(mSpend)}</div></div>
-    <div class="kpi"><div class="lab">Revenue per HK$1 of ads</div><div class="val">${spend ? SYM + (rev / spend).toFixed(1) : "–"}</div><div class="meta">paid search ${money(paidRev)} on ${money(gSpend)} Google</div></div>
+    <div class="kpi"><div class="lab">Revenue</div><div class="val">${kmoney(rev)}</div><div class="meta">${n0(pur)} orders</div></div>
+    <div class="kpi"><div class="lab">Tickets</div><div class="val">${n0(tickets)}</div><div class="meta">${pur ? (tickets / pur).toFixed(1) : "–"} per order</div></div>
+    <div class="kpi"><div class="lab">Avg order</div><div class="val">${money(pur ? rev / pur : null)}</div><div class="meta">&nbsp;</div></div>
+    <div class="kpi"><div class="lab">Conversion</div><div class="val">${pct(pur, ses)}</div><div class="meta">${n0(ses)} sessions</div></div>
+    <div class="kpi"><div class="lab">Ad spend</div><div class="val">${kmoney(spend)}</div><div class="meta">${spend ? SYM + (rev / spend).toFixed(1) + " revenue per " + SYM + "1" : "&nbsp;"}</div></div>
   </div>`;
 
-  // Day by day
-  const gByDay = d => sum(GG.filter(r => r.d === d), "cost_gbp") * fx + sum(MT.filter(r => r.d === d), "spend");
-  h += table("Day by day", "",
-    ["Day", "Sessions", "Orders", "Conversion", "Revenue", "Average order", "Ad spend"],
-    [...DY].sort((x, y) => y.d.localeCompare(x.d)).map(r => [dl(r.d), n0(r.sessions), n0(r.purchases), pct(r.purchases, r.sessions),
-      money(r.revenue), money(r.purchases ? r.revenue / r.purchases : null), money(gByDay(r.d))]),
-    ["Total", n0(ses), n0(pur), pct(pur, ses), money(rev), money(pur ? rev / pur : null), money(spend)]);
-
-  // Funnel
-  const steps = [["view_item", "Viewed a cruise"], ["add_to_cart", "Added to cart"], ["begin_checkout", "Started checkout"],
-                 ["proceed_to_payment", "Went to payment"], ["purchase", "Purchased"]];
+  // Revenue by day (bars) and funnel
+  const days = [...DY].sort((x, y) => x.d.localeCompare(y.d)).slice(-14);
+  const maxR = Math.max(...days.map(r => r.revenue), 1);
+  const chart = days.length > 1 ? `<div class="chart">${days.map(r => `<div class="c" title="${dl(r.d)}: ${money(r.revenue)}, ${n0(r.purchases)} orders, ${n0(r.sessions)} sessions">
+      <div class="v">${kmoney(r.revenue)}</div><div class="b" style="height:${Math.round(r.revenue / maxR * 120)}px"></div>
+      <div class="x">${ds(r.d)}</div><div class="o">${n0(r.purchases)} orders</div></div>`).join("")}</div>`
+    : `<div class="kpi" style="border:0;padding:0"><div class="val">${money(rev)}</div><div class="meta">${n0(pur)} orders · ${n0(ses)} sessions · ${pct(pur, ses)}</div></div>`;
+  const steps = [["view_item", "Viewed cruise"], ["add_to_cart", "Added to cart"], ["begin_checkout", "Checkout"],
+                 ["proceed_to_payment", "Payment"], ["purchase", "Purchased"]];
   const ev = e => sum(EV.filter(r => r.e === e), "n");
   const top = ev("view_item");
-  h += table("Booking funnel", "Times each step happened in the period (GA4 events). Of previous = share carried on from the step above. Checkout can start without an add-to-cart (booking straight from a cruise page), so that step can exceed 100%.",
-    ["Step", "Events", "Of previous", "Of views"],
-    steps.map(([e, l], i) => [`${l}<span class="bar" style="width:${top ? Math.round(ev(e) / top * 160) : 0}px"></span>`, n0(ev(e)),
-      i ? pct(ev(e), ev(steps[i - 1][0])) : "–", pct(ev(e), top)]));
+  const funnel = steps.map(([e, l], i) => `<div class="fn${i === steps.length - 1 ? " last" : ""}"><span>${l}</span>
+      <div class="t"><div class="f" style="width:${top ? Math.min(100, Math.max(3, ev(e) / top * 100)) : 0}%"></div></div>
+      <span class="p">${n0(ev(e))}<small>${i ? pct(ev(e), top) : "&nbsp;"}</small></span></div>`).join("");
+  h += `<div class="row"><div class="card"><h2>Revenue by day</h2>${chart}</div><div class="card"><h2>Funnel</h2>${funnel}</div></div>`;
 
-  // Products (tickets) and add-ons
+  // Cruises and channels
   const P = new Map();
   for (const r of IT) {
-    const k = ADDON.test(r.item) ? r.item : product(r.item);
+    const k = ADDON.test(r.item) ? addonLabel(r.item) : product(r.item);
     const p = P.get(k) || {k, addon: ADDON.test(r.item), viewed: 0, carted: 0, bought: 0, revenue: 0};
     p.viewed += r.viewed; p.carted += r.carted; p.bought += r.bought; p.revenue += r.revenue; P.set(k, p);
   }
-  const prods = [...P.values()].filter(p => !p.addon && (p.bought || p.carted || p.viewed)).sort((x, y) => y.revenue - x.revenue || y.viewed - x.viewed);
-  const tRev = sum(prods, "revenue");
-  h += table("Cruises", "Tickets sold and revenue by cruise; adult and child tickets combined. Views are product page views.",
-    ["Cruise", "Views", "Added to cart", "Tickets sold", "Revenue", "Share of revenue"],
-    prods.map(p => [p.k, n0(p.viewed), n0(p.carted), n0(p.bought), money(p.revenue), pct(p.revenue, tRev)]),
-    ["Total", n0(sum(prods, "viewed")), n0(sum(prods, "carted")), n0(sum(prods, "bought")), money(tRev), "100%"]);
-  const adds = [...P.values()].filter(p => p.addon && (p.bought || p.carted)).sort((x, y) => y.revenue - x.revenue);
-  if (adds.length) h += table("Add-ons", `Extras bought with tickets. Attached to ${pct(sum(adds, "bought"), pur)} of orders by count.`,
-    ["Add-on", "Added to cart", "Bought", "Revenue"],
-    adds.map(p => [p.k, n0(p.carted), n0(p.bought), money(p.revenue)]),
-    ["Total", n0(sum(adds, "carted")), n0(sum(adds, "bought")), money(sum(adds, "revenue"))]);
-
-  // Channels
+  const prods = [...P.values()].filter(p => !p.addon && p.bought).sort((x, y) => y.revenue - x.revenue || y.carted - x.carted);
+  const tRev = sum(prods, "revenue"), pMax = Math.max(...prods.map(p => p.revenue), 0);
   const chs = [...new Set(CH.map(r => r.ch))];
   const c = (ch, f) => sum(CH.filter(r => r.ch === ch), f);
-  h += table("Where sales came from", "GA4 default channel of the session that bought.",
-    ["Channel", "Sessions", "Orders", "Conversion", "Revenue", "Share of revenue"],
-    chs.sort((x, y) => c(y, "revenue") - c(x, "revenue") || c(y, "sessions") - c(x, "sessions"))
-      .map(ch => [ch, n0(c(ch, "sessions")), n0(c(ch, "purchases")), pct(c(ch, "purchases"), c(ch, "sessions")), money(c(ch, "revenue")), pct(c(ch, "revenue"), sum(CH, "revenue"))]),
-    ["Total", n0(sum(CH, "sessions")), n0(sum(CH, "purchases")), pct(sum(CH, "purchases"), sum(CH, "sessions")), money(sum(CH, "revenue")), "100%"]);
+  const cRev = sum(CH, "revenue"), cMax = Math.max(...chs.map(ch => c(ch, "revenue")), 0);
+  h += `<div class="row even">` +
+    card("Cruises", ["Cruise", "Tickets", "Revenue", "Share"],
+      prods.map(p => [`${esc(p.k)}${bar(p.revenue, pMax)}`, n0(p.bought), money(p.revenue), pct(p.revenue, tRev)]),
+      ["Total", n0(sum(prods, "bought")), money(tRev), ""]) +
+    card("Channels", ["Channel", "Sessions", "Orders", "Conv.", "Revenue"],
+      chs.sort((x, y) => c(y, "revenue") - c(x, "revenue") || c(y, "sessions") - c(x, "sessions"))
+        .map(ch => [`${esc(ch)}${bar(c(ch, "revenue"), cMax)}`, n0(c(ch, "sessions")), n0(c(ch, "purchases")), pct(c(ch, "purchases"), c(ch, "sessions")), money(c(ch, "revenue"))]),
+      ["Total", n0(sum(CH, "sessions")), n0(sum(CH, "purchases")), pct(sum(CH, "purchases"), sum(CH, "sessions")), money(cRev)]) +
+    `</div>`;
 
-  // Paid search campaigns: GA4 outcome against Google cost
-  const camps = [...new Set([...PC.map(r => r.c), ...GG.map(r => r.campaign)])].filter(x => x && x !== "(not set)");
+  // Add-ons and Google Ads
+  const adds = [...P.values()].filter(p => p.addon && (p.bought || p.carted)).sort((x, y) => y.revenue - x.revenue);
   const pc = (k, f) => sum(PC.filter(r => r.c === k), f), gc = k => sum(GG.filter(r => r.campaign === k), "cost_gbp") * fx;
-  const gk = k => sum(GG.filter(r => r.campaign === k), "clicks");
-  if (camps.length) h += table("Google Ads campaigns", `Cost converted at £1 = ${SYM}${fx}. Orders and revenue are GA4 last-click from each campaign.`,
-    ["Campaign", "Clicks", "Cost", "Sessions", "Orders", "Revenue", "Revenue per HK$1"],
+  const camps = [...new Set([...PC.map(r => r.c), ...GG.map(r => r.campaign)])].filter(x => x && x !== "(not set)").filter(k => gc(k) || pc(k, "revenue"));
+  const roas = (r, s) => s ? SYM + (r / s).toFixed(1) : "–";
+  const second = [];
+  if (adds.length) second.push(card("Add-ons", ["Add-on", "Sold", "Revenue"],
+    adds.map(p => [esc(p.k), n0(p.bought), money(p.revenue)]),
+    ["Total", n0(sum(adds, "bought")), money(sum(adds, "revenue"))]));
+  if (camps.length) second.push(card("Google Ads", ["Campaign", "Cost", "Orders", "Revenue", "Per " + SYM + "1"],
     camps.sort((x, y) => pc(y, "revenue") - pc(x, "revenue") || gc(y) - gc(x))
-      .map(k => [k, n0(gk(k)), money(gc(k)), n0(pc(k, "sessions")), n0(pc(k, "purchases")), money(pc(k, "revenue")), gc(k) ? SYM + (pc(k, "revenue") / gc(k)).toFixed(1) : "–"]),
-    ["Total", n0(sum(GG, "clicks")), money(gSpend), n0(sum(PC, "sessions")), n0(sum(PC, "purchases")), money(sum(PC, "revenue")), gSpend ? SYM + (sum(PC, "revenue") / gSpend).toFixed(1) : "–"]);
+      .map(k => [`<span title="${esc(k)}">${esc(campLabel(k))}</span>`, money(gc(k)), n0(pc(k, "purchases")), money(pc(k, "revenue")), roas(pc(k, "revenue"), gc(k))]),
+    ["Total", money(gSpend), n0(sum(PC, "purchases")), money(sum(PC, "revenue")), roas(sum(PC, "revenue"), gSpend)]));
+  if (second.length) h += `<div class="row${second.length > 1 ? " even" : ""}" ${second.length === 1 ? 'style="grid-template-columns:1fr"' : ""}>${second.join("")}</div>`;
 
   $("#out").innerHTML = h;
   document.querySelectorAll("button.copy").forEach(btn => btn.onclick = () => {
