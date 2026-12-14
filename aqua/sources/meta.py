@@ -8,6 +8,7 @@ account per contiguous range covers every week.
 from __future__ import annotations
 
 import json
+import time
 from collections import defaultdict
 
 from ..dates import Week
@@ -32,12 +33,20 @@ def _fields(event: str, extra: list[str] = ()) -> list[str]:
 
 
 def _pages(gm: GoMarble, args: dict) -> list[dict]:
+    """All rows of one insights call. A result without a data list is a failed pull and raises:
+    treating it as no rows would write zero Meta spend (the 14 Dec 2026 pipeline fault)."""
     res = gm.call(TOOL, args)
-    rows = list(res.get("data") or [])
+    for wait in (20, 60):  # Meta's "temporarily unavailable" usually clears within a minute
+        if "data" in res or "temporarily" not in str(res.get("error", "")).lower():
+            break
+        time.sleep(wait)
+        res = gm.call(TOOL, args, fresh=True)
+    if res.get("error") or not isinstance(res.get("data"), list):
+        raise RuntimeError(f"Meta insights for {args['act_id']} failed: {str(res.get('error', res))[:200]}")
     dq = res.get("_gomarble_meta_insights_data_quality") or {}
     if dq.get("paging_next_present"):
         raise RuntimeError(f"Meta insights for {args['act_id']} came back incomplete; refusing to sum a partial page.")
-    return rows
+    return res["data"]
 
 
 def weekly(gm: GoMarble, venue: dict, weeks: list[Week], default_event: str) -> dict[str, dict | None]:

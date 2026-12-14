@@ -63,6 +63,10 @@ class GoogleAds:
         res = self.gm.call("google_ads_run_gaql", args)
         if res.get("response_complete") is False:
             raise RuntimeError(f"Google Ads {venue['google']}: incomplete response")
+        # A failed pull raises rather than read as zero spend. An empty range is a real zero: it
+        # comes back as {"message": "No results found ..."} with no results list.
+        if res.get("error") or ("results" not in res and "no results found" not in str(res.get("message", "")).lower()):
+            raise RuntimeError(f"Google Ads {venue['google']}: {str(res.get('error', res))[:200]}")
         return res.get("results") or []
 
     def _bq_rows(self, name: str, venue: dict, start, end) -> list[dict]:
