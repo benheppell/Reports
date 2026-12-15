@@ -1,17 +1,28 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aqua London: Live Reports</title><style>@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aqua London</title><style>@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'DM Sans',system-ui,sans-serif;background:#fff;color:#0f172a;padding:40px 16px;max-width:1040px;margin:0 auto}
-h1{font-size:26px;font-weight:700}.sub{color:#64748b;margin:6px 0 28px;font-size:14px;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.card{border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px}
-.card h2{font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
-.card h2 a{color:inherit;text-decoration:none}.card h2 span{font-size:12px;color:#94a3b8;font-weight:500}
-.links{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-a.livelink{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:#2563eb;text-decoration:none;
- border:1px solid #bfdbfe;background:#eff6ff;padding:10px 13px;border-radius:10px}
-a.livelink:hover{background:#dbeafe;border-color:#2563eb}
-a.livelink .dot{width:7px;height:7px;border-radius:50%;background:#16a34a;flex:none}
-a.livelink b{font-weight:600;white-space:nowrap}
-a.livelink small{margin-left:auto;font-weight:500;color:#64748b;font-size:12px;text-align:right}
-a.back{font-size:12px;color:#2563eb;text-decoration:none}
-footer{margin-top:34px;color:#94a3b8;font-size:11px;border-top:1px solid #eef2f6;padding-top:12px;line-height:1.5}</style></head><body><a class="back" href="/">← All markets</a><h1 style="margin-top:8px">Aqua London</h1><div class="sub">Live reports, currency GBP.</div><div class="links" style="max-width:520px"><a class="livelink" href="/pipeline/london/"><span class="dot"></span><b>Weekly performance</b><small>bookings, spend and CPA by week</small></a><a class="livelink" href="/london-pace-tracker"><span class="dot"></span><b>Covers pace tracker</b><small>on the books vs last year</small></a><a class="livelink" href="/london/daily/"><span class="dot"></span><b>Daily bookings</b><small>yesterday vs normal</small></a><a class="livelink" href="/ads/london/"><span class="dot"></span><b>Ads monitor</b><small>Meta and Google by ISO week</small></a><a class="livelink" href="/london/events/"><span class="dot"></span><b>Events report</b><small>monthly and weekly, Tripleseat</small></a></div><footer>All pages read live data when they open: SevenRooms reservations from Supabase, refreshed through the day, and ad and website figures written each morning.</footer></body></html>
+html,body{height:100%}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#f8fafc;color:#0f172a;display:flex;flex-direction:column}
+header{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 16px 0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-right:260px;min-height:28px}
+.top h1{font-size:18px;font-weight:700;white-space:nowrap}
+.top h1 a{color:inherit;text-decoration:none}
+.mk{display:flex;gap:4px;flex-wrap:wrap}
+.mk a{font-size:12px;font-weight:600;color:#64748b;text-decoration:none;padding:4px 10px;border-radius:99px;border:1px solid transparent}
+.mk a:hover{color:#0f172a;border-color:#e2e8f0}
+.mk a.on{background:#0f172a;color:#fff}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;font-size:14px;font-weight:600;color:#64748b;text-decoration:none;padding:9px 14px 11px;border-bottom:2px solid transparent}
+nav.tabs a:hover{color:#0f172a}
+nav.tabs a.on{color:#2563eb;border-bottom-color:#2563eb}
+nav.tabs a.out{margin-left:auto;font-weight:500;font-size:12px;color:#94a3b8}
+main{flex:1;min-height:0}
+iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+@media(max-width:720px){header{padding-top:44px}.top{padding-right:0}.top h1{font-size:16px}}</style></head><body data-market="London"><header><div class="top"><h1><a href="/">Aqua</a> London</h1><div class="mk"><a href="/london/" class="on">London</a><a href="/hk/">Hong Kong</a><a href="/usa/">USA</a><a href="/dubai/">Dubai</a><a href="/paris/">Paris</a></div></div><nav class="tabs"><a href="#weekly" data-key="weekly" data-src="/pipeline/london/" title="bookings, spend and CPA by week">Weekly performance</a><a href="#pace" data-key="pace" data-src="/london-pace-tracker" title="on the books vs last year">Covers pace tracker</a><a href="#daily" data-key="daily" data-src="/london/daily/" title="yesterday vs normal">Daily bookings</a><a href="#ads" data-key="ads" data-src="/ads/london/" title="Meta and Google by ISO week">Ads monitor</a><a href="#events" data-key="events" data-src="/london/events/" title="monthly and weekly, Tripleseat">Events report</a><a id="out" class="out" href="/pipeline/london/" target="_blank" rel="noopener">Open in new tab ↗</a></nav></header><main><iframe id="rep" title="Report" src="/pipeline/london/"></iframe></main><script>(function(){
+var tabs=[].slice.call(document.querySelectorAll('nav.tabs a[data-key]')),f=document.getElementById('rep'),out=document.getElementById('out');
+function show(){var k=location.hash.slice(1),t=tabs.filter(function(a){return a.dataset.key===k})[0]||tabs[0];
+ tabs.forEach(function(a){a.classList.toggle('on',a===t)});
+ var src=t.getAttribute('data-src');if(f.getAttribute('src')!==src)f.setAttribute('src',src);
+ out.href=src;document.title=t.textContent+' · '+document.body.dataset.market+' · Aqua';}
+tabs.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();history.replaceState(null,'','#'+a.dataset.key);show();})});
+show();})();</script></body></html>

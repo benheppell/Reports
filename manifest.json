@@ -6,29 +6,34 @@
       "ccy": "GBP",
       "live": [
         {
-          "label": "Booking pipeline",
+          "label": "Weekly performance",
           "href": "/pipeline/london/",
-          "note": "bookings by week due"
+          "note": "bookings, spend and CPA by week",
+          "key": "weekly"
         },
         {
           "label": "Covers pace tracker",
           "href": "/london-pace-tracker",
-          "note": "on the books vs last year"
+          "note": "on the books vs last year",
+          "key": "pace"
         },
         {
           "label": "Daily bookings",
           "href": "/london/daily/",
-          "note": "yesterday vs normal"
+          "note": "yesterday vs normal",
+          "key": "daily"
         },
         {
           "label": "Ads monitor",
           "href": "/ads/london/",
-          "note": "Meta and Google by ISO week"
+          "note": "Meta and Google by ISO week",
+          "key": "ads"
         },
         {
           "label": "Events report",
           "href": "/london/events/",
-          "note": "monthly and weekly, Tripleseat"
+          "note": "monthly and weekly, Tripleseat",
+          "key": "events"
         }
       ]
     },
@@ -38,24 +43,28 @@
       "ccy": "HKD",
       "live": [
         {
-          "label": "Booking pipeline",
+          "label": "Weekly performance",
           "href": "/pipeline/hk/",
-          "note": "bookings by week due"
+          "note": "bookings, spend and CPA by week",
+          "key": "weekly"
         },
         {
           "label": "Covers pace tracker",
           "href": "/hk-pace-tracker",
-          "note": "on the books vs last year"
+          "note": "on the books vs last year",
+          "key": "pace"
         },
         {
           "label": "Ads monitor",
           "href": "/ads/hk/",
-          "note": "Meta and Google by ISO week"
+          "note": "Meta and Google by ISO week",
+          "key": "ads"
         },
         {
           "label": "Aqua Luna e-commerce",
           "href": "/hk/aqualuna/",
-          "note": "ticket sales from 1 Dec"
+          "note": "ticket sales from 1 Dec",
+          "key": "aqualuna"
         }
       ]
     },
@@ -65,19 +74,22 @@
       "ccy": "USD",
       "live": [
         {
-          "label": "Booking pipeline",
+          "label": "Weekly performance",
           "href": "/pipeline/usa/",
-          "note": "bookings by week due"
+          "note": "bookings, spend and CPA by week",
+          "key": "weekly"
         },
         {
           "label": "Covers pace tracker",
           "href": "/usa-pace-tracker",
-          "note": "on the books vs last year"
+          "note": "on the books vs last year",
+          "key": "pace"
         },
         {
           "label": "Ads monitor",
           "href": "/ads/usa/",
-          "note": "Meta and Google by ISO week"
+          "note": "Meta and Google by ISO week",
+          "key": "ads"
         }
       ]
     },
@@ -87,14 +99,16 @@
       "ccy": "AED",
       "live": [
         {
-          "label": "Booking pipeline",
+          "label": "Weekly performance",
           "href": "/pipeline/dubai/",
-          "note": "bookings by week due"
+          "note": "bookings, spend and CPA by week",
+          "key": "weekly"
         },
         {
           "label": "Ads monitor",
           "href": "/ads/dubai/",
-          "note": "Meta and Google by ISO week"
+          "note": "Meta and Google by ISO week",
+          "key": "ads"
         }
       ]
     },
@@ -104,19 +118,22 @@
       "ccy": "EUR",
       "live": [
         {
-          "label": "Booking pipeline",
+          "label": "Weekly performance",
           "href": "/pipeline/paris/",
-          "note": "bookings by week due"
+          "note": "bookings, spend and CPA by week",
+          "key": "weekly"
         },
         {
           "label": "Ads monitor",
           "href": "/ads/paris/",
-          "note": "Meta and Google by ISO week"
+          "note": "Meta and Google by ISO week",
+          "key": "ads"
         },
         {
           "label": "Events report",
           "href": "/paris/events/",
-          "note": "monthly and weekly, Tripleseat"
+          "note": "monthly and weekly, Tripleseat",
+          "key": "events"
         }
       ]
     }
