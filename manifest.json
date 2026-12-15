@@ -24,10 +24,10 @@
           "key": "daily"
         },
         {
-          "label": "Shard shifts",
+          "label": "POS",
           "href": "/london/pos/aqua-shard-shifts.html",
           "note": "POS sales and covers by shift",
-          "key": "shifts"
+          "key": "pos"
         },
         {
           "label": "Ads monitor",
