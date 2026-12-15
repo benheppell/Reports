@@ -51,7 +51,7 @@ OT_HK = "src ILIKE '%%openrice%%'"  # HK's third party; no HK venue counts it
 SR_SQL = """
 WITH c AS (
   SELECT v.name AS sr_venue, res.covers AS cov, res.service_date AS sd, COALESCE(res.booking_source,'') AS src,
-         COALESCE(res.raw->>'arrival_time','') >= '17:00' AS dn,
+         COALESCE(res.raw->>'arrival_time','') >= '16:00' AS dn,
          date_trunc('week', (((res.sr_created_at AT TIME ZONE %(tz)s)::date)::timestamp))::date AS cw
   FROM reservations res JOIN venues v ON v.id = res.venue_id
   WHERE v.name = ANY(%(venues)s)
@@ -82,7 +82,7 @@ def load():
 def sevenrooms(sr: SevenRooms, market: dict, weeks: list[Week]) -> dict:
     """{venue: {monday: {ch: {win: (bookings, covers)}}}} for one contiguous range of weeks. Channel 'x'
     is every other source (phone, reception, staff, third parties not counted); walk-ins are left out.
-    Dinner (arrival 17:00 or later) is kept again under the key "dn" as {ch: {win: bookings}}."""
+    Dinner (arrival 16:00 or later) is kept again under the key "dn" as {ch: {win: bookings}}."""
     names = sorted({n for v in market["venue"] for n in v["sr"]})
     case = CH_CASE.format(ot=OT_HK if market["slug"] == "hk" else OT_DEFAULT)
     rows = sr.query(SR_SQL.format(case=case), {
@@ -113,7 +113,7 @@ def sr_fields(cells: dict, channels: str, suffix: str) -> dict:
     f[f"late_{suffix}"] = sum(cells.get(ch, {}).get(0, (0, 0))[0] for ch in keep)
     f[f"wgb_{suffix}"] = sum(cells.get(ch, {}).get(w, (0, 0))[0] for ch in ("web", "gr") for w in (1, 2, 3))
     f[f"web_{suffix}"] = sum(cells.get("web", {}).get(w, (0, 0))[0] for w in (1, 2, 3))
-    # Every booking created, any source but walk-ins, and the dinner subset (arrival 17:00 or later),
+    # Every booking created, any source but walk-ins, and the dinner subset (arrival 16:00 or later),
     # with the venue's counted channels inside dinner, so digital can be read as a share of each.
     dn = cells.get("dn", {})
     allch = [ch for ch in cells if ch != "dn"]

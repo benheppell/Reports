@@ -81,7 +81,7 @@ footer a{color:var(--blue);text-decoration:none}
 venue&rsquo;s channels are named under its name. Last year is the 364 day offset so weekdays match.
 Bookings for a date before the created week are left out and counted as late records. This page
 reads the database directly, so it is current as at the morning run. All bookings created counts
-every source except walk-ins; dinner is any booking arriving at 17:00 or later.
+every source except walk-ins; dinner is any booking arriving at 16:00 or later.
 <a href="/pipeline/">All markets</a> &middot; <a href="/hk/">Hong Kong report suite</a></footer>
 </div>
 <script src="/pipeline/auth.js"></script>
@@ -186,7 +186,7 @@ function card(r, labels) {
     const pc = v => v === null ? "n/a" : v.toFixed(1) + "%";
     let ar = "";
     [["All bookings created", r.tot_ty, r.tot_ly, tB_ty, tB_ly],
-     ["Dinner, arriving 17:00 or later", r.din_ty, r.din_ly, r.ddin_ty, r.ddin_ly]].forEach(w => {
+     ["Dinner, arriving 16:00 or later", r.din_ty, r.din_ly, r.ddin_ty, r.ddin_ly]].forEach(w => {
       const [l1, c1, k1] = delta(w[1], w[2], {nc});
       const s_ty = share(w[3], w[1]), s_ly = share(w[4], w[2]);
       const [l2, c2, k2] = delta(s_ty, s_ly, {pp:true, nc, ppdp:1});
