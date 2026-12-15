@@ -146,12 +146,14 @@ def brand(gm: GoMarble, sites, regex: str, weeks: list[Week]) -> dict[date, int]
 
 
 def spend(gm: GoMarble, gads: GoogleAds, v: dict, weeks: list[Week]) -> dict[date, float]:
+    """All paid spend: every Meta campaign (booking and other) plus Google, the same total the ads
+    monitor uses for blended CPA. google_excluded only blanks Google bookings and CPA there; the
+    spend is real, so it counts here too."""
     out: dict[date, float] = defaultdict(float)
     for f, x in meta_src.weekly(gm, v, weeks, "schedule_total").items():
         out[date.fromisoformat(f[1:])] += x["spend"]
-    if not v.get("google_excluded"):
-        for f, x in gads.weekly_spend(v, weeks).items():
-            out[date.fromisoformat(f[1:])] += x
+    for f, x in gads.weekly_spend(v, weeks).items():
+        out[date.fromisoformat(f[1:])] += x
     return out
 
 
@@ -236,10 +238,10 @@ def compare(sr: SevenRooms, rows: list[dict], weeks: list[Week]) -> tuple[list[s
     return diffs, moves
 
 
-def write(sr: SevenRooms, rows: list[dict]) -> None:
+def write(sr: SevenRooms, rows: list[dict], table: str = "booking_pipeline") -> None:
     ph = ", ".join(["%s"] * len(COLS))
     upd = ", ".join(f"{c} = excluded.{c}" for c in COLS[3:])
-    sql = (f"insert into booking_pipeline ({', '.join(COLS)}) values ({ph}) "
+    sql = (f"insert into {table} ({', '.join(COLS)}) values ({ph}) "
            f"on conflict (market, venue, week_key) do update set {upd}")
     with sr.conn.cursor() as cur:
         cur.executemany(sql, [[r[c] for c in COLS] for r in rows])
@@ -250,10 +252,13 @@ def main(argv=None) -> int:
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--markets", default="london,hk,usa,dubai,paris")
     ap.add_argument("--latest", help="Monday of the latest completed week (default: computed)")
+    ap.add_argument("--weeks", type=int, default=N_WEEKS, help="how many weeks back to rebuild (backfill: 13)")
+    ap.add_argument("--stage", action="store_true",
+                    help="write to booking_pipeline_staging for review instead of the live table; log counts only")
     a = ap.parse_args(argv)
     today = datetime.now(timezone.utc).date()
     latest = Week(date.fromisoformat(a.latest) if a.latest else last_completed_monday(today))
-    weeks = latest.back(N_WEEKS)
+    weeks = latest.back(a.weeks)
     markets, pcfg = load()
     gm, sr = GoMarble(), SevenRooms()
     gads = GoogleAds(gm)
@@ -268,13 +273,16 @@ def main(argv=None) -> int:
             continue
         diffs, moves = compare(sr, rows, weeks)
         print(f"== {slug}: {len(rows)} rows, {len(diffs)} values differ from the table, {len(moves)} settled moves >5%")
-        for d in diffs[:60]:
+        for d in ([] if a.stage else diffs[:60]):
             print("  ", d)
         for e in errors:
             print("  PULL FAILED", e)
         verdict = "checked"
         if errors:
             verdict, status = "skipped: a pull failed, table left as it was", 1
+        elif a.stage:
+            write(sr, rows, "booking_pipeline_staging")
+            verdict = "staged for review"
         elif a.write:
             write(sr, rows)
             verdict = "written"
