@@ -75,7 +75,6 @@ footer a{color:var(--blue);text-decoration:none}
 <p class="sub" id="sub">Loading</p>
 <div class="bar"><nav class="nav"><a href="/pipeline/london/">London</a><a href="/pipeline/hk/" class="on">Hong Kong</a><a href="/pipeline/usa/">USA</a><a href="/pipeline/dubai/">Dubai</a><a href="/pipeline/paris/">Paris</a></nav>
 <div class="wk"><label for="wsel">Week</label><select id="wsel"></select></div></div>
-<div class="who" id="who"></div>
 <div id="cards"><div class="msg">Loading the figures.</div></div>
 <footer>Bookings created, confirmed reservations, counted by the date the booking was made. Each
 venue&rsquo;s channels are named under its name. Last year is the 364 day offset so weekdays match.
@@ -263,18 +262,8 @@ function render(weekKey) {
     : `<div class="msg">No venues for ${esc(wk.key)}.</div>`;
 }
 
-function whoBar(v) {
-  const el = document.getElementById("who");
-  if (!v) { el.innerHTML = ""; return; }
-  el.innerHTML = `<span>${esc(v.email)}</span>` + (v.is_admin ? `<a href="/pipeline/access/">Manage access</a>` : "")
-    + `<button type="button" id="signout">Sign out</button>`;
-  document.getElementById("signout").addEventListener("click", AquaAuth.signOut);
-  // Only the markets this viewer may open stay in the tabs.
-  document.querySelectorAll(".nav a").forEach(a => {
-    const slug = a.getAttribute("href").split("/")[2];
-    if (!v.markets.includes(slug)) a.remove();
-  });
-}
+// The signed-in bar and market filtering come from /account.js on every page.
+function whoBar() {}
 
 async function boot() {
   const cards = document.getElementById("cards");
@@ -295,8 +284,7 @@ async function boot() {
     if (e.status === 401) { document.querySelector(".wk").style.display = "none"; AquaAuth.signInForm(cards); return; }
     if (e.status === 403) {
       cards.innerHTML = `<div class="msg"><strong>No access to ${esc(MARKET)}.</strong> ${esc(e.message)}</div>`;
-      try { whoBar(await AquaAuth.authFetch("/.netlify/functions/booking-pipeline?m=me")); } catch {}
-      return;
+            return;
     }
     cards.innerHTML = `<div class="msg"><strong>Could not load the figures.</strong> `
       + esc(String(e.message || e)) + `</div>`;

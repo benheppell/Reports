@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aqua reports sign-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>:root{--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--blue:#2563eb;--r:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;padding:64px 16px;background:#fff;color:var(--ink);
+ font:15px/1.55 'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.box{max-width:420px;margin:0 auto}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+h1{font-size:26px;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+p{color:var(--mute);margin:0 0 18px;font-size:14px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1 1 220px;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px}
+input:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}
+button{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.st{margin:14px 0 0;font-size:14px;color:var(--ink);min-height:22px}
+.st.r{color:var(--r)}
+</style></head><body><div class="box">
+<p class="kicker">Aqua Restaurant Group</p>
+<h1>Live reports</h1>
+<div id="main"><p>Checking your sign-in.</p></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const next = (n => n && n.startsWith("/") && !n.startsWith("//") ? n : "/")(q.get("next"));
+const main = document.getElementById("main");
+const post = body => fetch("/.netlify/functions/report-auth", { method: "POST",
+  headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+  .then(async r => ({ ok: r.ok, body: await r.json().catch(() => ({})) }));
+
+function form(note, err) {
+  main.innerHTML = `<p>Enter your work email and we will send you a link to sign in. No password needed.</p>
+    <form id="f"><input type="email" id="e" required autocomplete="email" placeholder="name@company.com" autofocus>
+    <button type="submit" id="b">Send link</button></form><p class="st${err ? " r" : ""}" id="st"></p>`;
+  if (note) document.getElementById("st").textContent = note;
+  document.getElementById("f").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const st = document.getElementById("st"), b = document.getElementById("b"), email = document.getElementById("e").value;
+    b.disabled = true; st.className = "st"; st.textContent = "Sending";
+    const r = await post({ action: "link", email, next }).catch(() => ({ ok: false, body: {} }));
+    b.disabled = false;
+    if (r.ok) st.textContent = `If ${email} has access, a sign-in link is on its way. Open it on this device; it works once.`;
+    else { st.className = "st r"; st.textContent = r.body.error || "Could not send the link. Try again."; }
+  });
+}
+
+(async () => {
+  if (q.get("signout")) { await post({ action: "signout" }); history.replaceState(null, "", "/signin/"); form("You are signed out."); return; }
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);
+  if (h.get("access_token")) {
+    const r = await post({ action: "session", access_token: h.get("access_token"), refresh_token: h.get("refresh_token") });
+    if (r.ok) { location.replace(next); return; }
+    form(r.body.error || "That link did not work. Ask for a new one.", true); return;
+  }
+  if (h.get("error_description")) { form(h.get("error_description").replace(/\+/g, " ") + ". Ask for a new link.", true); return; }
+  // Already signed in? Go straight on.
+  const me = await fetch("/.netlify/functions/report-auth", { cache: "no-store" }).catch(() => null);
+  if (me && me.ok) { location.replace(next); return; }
+  form();
+})();
+</script>
+</body></html>

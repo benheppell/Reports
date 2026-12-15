@@ -5,16 +5,18 @@
 // Requires Netlify env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // Endpoint: /.netlify/functions/pace-region?r=hk
 
+import { guard } from "../lib/auth.mjs";
+
 const RPCS = { hk: "pace_tracker_hk", usa: "pace_tracker_usa" };
 const REF_RPCS = { hk: "pace_ly_final_reference_hk" };
 
-export default async (req) => {
+const handler = async (req) => {
   const json = (obj, status) =>
     new Response(JSON.stringify(obj), {
       status,
       headers: {
         "content-type": "application/json",
-        "cache-control": status === 200 ? "public, max-age=300, s-maxage=300" : "no-store",
+        "cache-control": status === 200 ? "private, max-age=300" : "no-store",
       },
     });
 
@@ -51,3 +53,6 @@ export default async (req) => {
     return json({ error: "Supabase RPC failed", detail: String(e) }, 502);
   }
 };
+
+// Signed-in viewers with access to the market only (netlify/lib/auth.mjs).
+export default guard(req => new URL(req.url).searchParams.get("r"), handler);

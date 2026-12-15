@@ -1,13 +1,12 @@
-// Admin list for the weekly performance pages: who can sign in and which markets they see.
+// Admin list for the Aqua reports: who can sign in and which markets they see.
 // Admins only (public.report_access.is_admin).
 // GET                                      the list
-// POST   { email, markets: [...], is_admin } add or change one person
+// POST   { email, markets: [...], is_admin } add or change one person; markets ["*"] is every market
 // DELETE { email }                          remove one person (they can no longer sign in)
 
-import { MARKETS, HttpError, json, sb, viewer, wrap } from "../lib/auth.mjs";
+import { MARKETS, HttpError, guard, json, sb } from "../lib/auth.mjs";
 
-export default wrap(async (req) => {
-  const who = await viewer(req);
+const handler = async (req, who) => {
   if (!who.is_admin) throw new HttpError(403, "Only admins can manage access.");
 
   if (req.method === "GET") {
@@ -22,7 +21,8 @@ export default wrap(async (req) => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
 
   if (req.method === "POST") {
-    const markets = (Array.isArray(body.markets) ? body.markets : []).filter(m => MARKETS.includes(m));
+    const raw = Array.isArray(body.markets) ? body.markets : [];
+    const markets = raw.includes("*") ? ["*"] : raw.filter(m => MARKETS.includes(m));
     const is_admin = !!body.is_admin;
     if (email === who.email && !is_admin) return json({ error: "You cannot remove your own admin access." }, 400);
     const r = await sb("/rest/v1/report_access?on_conflict=email", {
@@ -40,4 +40,6 @@ export default wrap(async (req) => {
   }
 
   return json({ error: "Method not allowed." }, 405);
-});
+};
+
+export default guard(() => null, handler);

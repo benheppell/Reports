@@ -45,7 +45,15 @@ def main() -> int:
             continue
         dst = DIST / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dst)
+        if rel.suffix == ".html" and rel.parts[0] != "signin":
+            # Every report page gets the signed-in bar and market filtering (account.js).
+            html = f.read_text(encoding="utf-8")
+            tag = '<script src="/account.js" defer></script>'
+            if tag not in html:
+                html = html.replace("</body>", tag + "</body>", 1) if "</body>" in html else html + tag
+            dst.write_text(html, encoding="utf-8")
+        else:
+            shutil.copy2(f, dst)
         n += 1
     print(f"published {n} files to dist/")
     return 0
