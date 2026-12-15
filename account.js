@@ -12,6 +12,18 @@
     const head = seg[0].split("-")[0];
     return MARKETS.includes(head) ? head : null;
   };
+  // Inside a market dashboard the report sits in a frame: no second account bar, and any link
+  // that leaves the report opens in the whole window rather than inside the frame.
+  const framed = window.top !== window.self;
+  if (framed) document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.target) return;
+    const h = a.getAttribute("href");
+    if (!h || h[0] === "#" || h[0] === "?") return;
+    let u; try { u = new URL(h, location.href); } catch { return; }
+    if (u.origin === location.origin && u.pathname === location.pathname) return;
+    a.target = "_top";
+  }, true);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
   fetch("/.netlify/functions/report-auth", { cache: "no-store", credentials: "same-origin" })
@@ -26,6 +38,7 @@
         if (card && card.querySelector("h2 a") && marketOf(card.querySelector("h2 a").getAttribute("href")) === m) card.remove();
         else a.remove();
       });
+      if (framed) return;
       const bar = document.createElement("div");
       bar.setAttribute("style", "position:fixed;top:8px;right:12px;z-index:50;font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;"
         + "background:rgba(255,255,255,.92);border:1px solid #e5e7eb;border-radius:99px;padding:4px 12px;color:#6b7280;display:flex;gap:10px");
