@@ -14,3 +14,21 @@
   from = "/paris/events/*"
   to = "/london/events/index.html"
   status = 200
+
+# Guest cohort analysis: its own Netlify site (aquacohortanalysis), shown here under London so it
+# sits in the London dashboard and behind the same sign-in. Proxied, so it updates when that site does.
+[[redirects]]
+  from = "/london/cohort"
+  to = "/london/cohort/"
+  status = 301
+
+[[redirects]]
+  from = "/london/cohort/*"
+  to = "https://aquacohortanalysis.netlify.app/:splat"
+  status = 200
+
+# The cohort app loads its scripts and styles from /assets/; nothing in this site uses that path.
+[[redirects]]
+  from = "/assets/*"
+  to = "https://aquacohortanalysis.netlify.app/assets/:splat"
+  status = 200

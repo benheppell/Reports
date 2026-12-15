@@ -34,6 +34,12 @@
           "href": "/london/events/",
           "note": "monthly and weekly, Tripleseat",
           "key": "events"
+        },
+        {
+          "label": "Guest cohorts",
+          "href": "/london/cohort/",
+          "note": "repeat guests and retention",
+          "key": "cohort"
         }
       ]
     },
