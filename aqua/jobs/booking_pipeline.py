@@ -42,6 +42,7 @@ CH_CASE = """CASE
   WHEN src = 'Google Reserve Integration' THEN 'gr'
   WHEN {ot} THEN 'ot'
   WHEN src ILIKE 'resy%%' THEN 'rs'
+  WHEN src = 'Walk In' THEN 'walk'
   ELSE 'x' END"""
 OT_DEFAULT = ("src ILIKE '%%open table%%' OR src ILIKE '%%opentable%%' OR src = 'OT Guestcenter' OR src = 'OT' "
               "OR src ILIKE '%%otgc%%'")
@@ -50,6 +51,7 @@ OT_HK = "src ILIKE '%%openrice%%'"  # HK's third party; no HK venue counts it
 SR_SQL = """
 WITH c AS (
   SELECT v.name AS sr_venue, res.covers AS cov, res.service_date AS sd, COALESCE(res.booking_source,'') AS src,
+         COALESCE(res.raw->>'arrival_time','') >= '16:00' AS dn,
          date_trunc('week', (((res.sr_created_at AT TIME ZONE %(tz)s)::date)::timestamp))::date AS cw
   FROM reservations res JOIN venues v ON v.id = res.venue_id
   WHERE v.name = ANY(%(venues)s)
@@ -59,14 +61,14 @@ WITH c AS (
     AND res.sr_created_at >= (%(start)s::timestamp AT TIME ZONE %(tz)s)
     AND res.sr_created_at <  (%(end)s::timestamp AT TIME ZONE %(tz)s)),
 k AS (
-  SELECT sr_venue, cw, cov, {case} AS ch,
+  SELECT sr_venue, cw, cov, dn, {case} AS ch,
          CASE WHEN sd >= cw AND sd <= cw + 6 THEN 1
               WHEN sd >= cw + 7 AND sd <= cw + 13 THEN 2
               WHEN sd >= cw + 14 AND sd <= cw + 3650 THEN 3
               ELSE 0 END AS win
   FROM c)
-SELECT sr_venue, cw, ch, win, COUNT(*)::int, COALESCE(SUM(cov),0)::int FROM k WHERE ch <> 'x'
-GROUP BY sr_venue, cw, ch, win"""
+SELECT sr_venue, cw, ch, win, dn, COUNT(*)::int, COALESCE(SUM(cov),0)::int FROM k WHERE ch <> 'walk'
+GROUP BY sr_venue, cw, ch, win, dn"""
 
 CHANNELS = {"wg": {"web", "gr"}, "wg+ot": {"web", "gr", "ot"}, "wg+ot+rs": {"web", "gr", "ot", "rs"}}
 
@@ -78,14 +80,16 @@ def load():
 
 # ------------------------------------------------------------------ SevenRooms
 def sevenrooms(sr: SevenRooms, market: dict, weeks: list[Week]) -> dict:
-    """{venue: {monday: {ch: {win: (bookings, covers)}}}} for one contiguous range of weeks."""
+    """{venue: {monday: {ch: {win: (bookings, covers)}}}} for one contiguous range of weeks. Channel 'x'
+    is every other source (phone, reception, staff, third parties not counted); walk-ins are left out.
+    Dinner (arrival 16:00 or later) is kept again under the key "dn" as {ch: {win: bookings}}."""
     names = sorted({n for v in market["venue"] for n in v["sr"]})
     case = CH_CASE.format(ot=OT_HK if market["slug"] == "hk" else OT_DEFAULT)
     rows = sr.query(SR_SQL.format(case=case), {
         "tz": market["tz"], "venues": names, "start": weeks[0].monday.isoformat(),
         "end": (weeks[-1].sunday + timedelta(days=1)).isoformat()})
     out: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
-    for sr_venue, cw, ch, win, n, cov in rows:
+    for sr_venue, cw, ch, win, dn, n, cov in rows:
         for v in market["venue"]:
             if sr_venue not in v["sr"]:
                 continue
@@ -94,6 +98,9 @@ def sevenrooms(sr: SevenRooms, market: dict, weeks: list[Week]) -> dict:
                 continue
             b0, c0 = out[v["name"]][cw][ch].get(win, (0, 0))
             out[v["name"]][cw][ch][win] = (b0 + n, c0 + cov)
+            if dn:
+                d = out[v["name"]][cw]["dn"].setdefault(ch, {})
+                d[win] = d.get(win, 0) + n
     return out
 
 
@@ -106,6 +113,13 @@ def sr_fields(cells: dict, channels: str, suffix: str) -> dict:
     f[f"late_{suffix}"] = sum(cells.get(ch, {}).get(0, (0, 0))[0] for ch in keep)
     f[f"wgb_{suffix}"] = sum(cells.get(ch, {}).get(w, (0, 0))[0] for ch in ("web", "gr") for w in (1, 2, 3))
     f[f"web_{suffix}"] = sum(cells.get("web", {}).get(w, (0, 0))[0] for w in (1, 2, 3))
+    # Every booking created, any source but walk-ins, and the dinner subset (arrival 16:00 or later),
+    # with the venue's counted channels inside dinner, so digital can be read as a share of each.
+    dn = cells.get("dn", {})
+    allch = [ch for ch in cells if ch != "dn"]
+    f[f"tot_{suffix}"] = sum(cells[ch].get(w, (0, 0))[0] for ch in allch for w in (1, 2, 3))
+    f[f"din_{suffix}"] = sum(dn.get(ch, {}).get(w, 0) for ch in dn for w in (1, 2, 3))
+    f[f"ddin_{suffix}"] = sum(dn.get(ch, {}).get(w, 0) for ch in keep for w in (1, 2, 3))
     return f
 
 
@@ -207,7 +221,7 @@ def build_market(market: dict, pcfg: dict, weeks: list[Week], gm, gads, sr, toda
 COLS = ["market", "venue", "week_key", "monday", "ly_monday", "channels", "not_comparable", "venue_order",
         "b1_ty", "c1_ty", "b2_ty", "c2_ty", "b3_ty", "c3_ty", "b1_ly", "c1_ly", "b2_ly", "c2_ly", "b3_ly", "c3_ly",
         "wgb_ty", "wgb_ly", "web_ty", "web_ly", "late_ty", "late_ly", "spend_ty", "spend_ly", "sess_ty", "sess_ly",
-        "brand_ty", "brand_ly", "notes"]
+        "brand_ty", "brand_ly", "tot_ty", "tot_ly", "din_ty", "din_ly", "ddin_ty", "ddin_ly", "notes"]
 NUM = [c for c in COLS[8:-1]]
 
 

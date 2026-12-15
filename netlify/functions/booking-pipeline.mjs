@@ -1,54 +1,24 @@
-// Live data endpoint for the Aqua booking pipeline report.
-// Calls public.booking_pipeline_payload(market) server-side so the DB key never reaches the
-// browser. The table is written by the daily scheduled run; nothing is classified live, so the
-// RPC is a plain read and cannot blow the PostgREST or Netlify timeouts.
+// Live data endpoint for the Aqua weekly performance report (/pipeline/<market>/).
+// Signed-in viewers only: the bearer token is checked with Supabase Auth and the market against
+// public.report_access. Calls public.booking_pipeline_payload(market) with the service key, so the
+// DB key never reaches the browser. The table is written by the daily scheduled run.
 // Requires Netlify env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
-// Endpoint: /.netlify/functions/booking-pipeline?m=london
+// Endpoints: ?m=london  the market's payload
+//            ?m=me      { email, markets, is_admin } for the signed-in viewer
 
-const MARKETS = ["london", "hk", "usa", "dubai", "paris"];
+import { MARKETS, HttpError, json, sb, viewer, wrap } from "../lib/auth.mjs";
 
-export default async (req) => {
-  const json = (obj, status) =>
-    new Response(JSON.stringify(obj), {
-      status,
-      headers: {
-        "content-type": "application/json",
-        // The data changes once a morning.
-        "cache-control": status === 200 ? "public, max-age=600, s-maxage=600" : "no-store",
-      },
-    });
-
+export default wrap(async (req) => {
   const m = new URL(req.url).searchParams.get("m");
-  if (!m || !MARKETS.includes(m)) {
-    return json({ error: `Bad m. Use one of ${MARKETS.join(", ")}.` }, 400);
+  if (m !== "me" && (!m || !MARKETS.includes(m))) {
+    return json({ error: `Bad m. Use me or one of ${MARKETS.join(", ")}.` }, 400);
   }
+  const who = await viewer(req);
+  if (m === "me") return json(who);
+  if (!who.markets.includes(m)) throw new HttpError(403, `${who.email} does not have access to this market.`);
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    return json({ error: "Server not configured: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the Netlify site environment variables." }, 500);
-  }
-
-  try {
-    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/rpc/booking_pipeline_payload`, {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ p_market: m }),
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      return json({ error: `booking_pipeline_payload failed (${res.status}): ${text.slice(0, 300)}` }, 502);
-    }
-    const payload = JSON.parse(text);
-    if (!payload || !Array.isArray(payload.rows)) {
-      return json({ error: "booking_pipeline_payload returned no rows array." }, 502);
-    }
-    return json(payload, 200);
-  } catch (e) {
-    return json({ error: `Upstream error: ${String(e).slice(0, 300)}` }, 502);
-  }
-};
+  const r = await sb("/rest/v1/rpc/booking_pipeline_payload", { method: "POST", body: { p_market: m } });
+  if (!r.ok) return json({ error: `booking_pipeline_payload failed (${r.status}): ${JSON.stringify(r.data).slice(0, 300)}` }, 502);
+  if (!r.data || !Array.isArray(r.data.rows)) return json({ error: "booking_pipeline_payload returned no rows array." }, 502);
+  return json({ ...r.data, viewer: who });
+});

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aqua Paris booking pipeline</title>
+<title>Aqua Paris weekly performance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>:root{--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--g:#15803d;--r:#b91c1c;--bg:#f9fafb;--blue:#2563eb}
@@ -54,28 +54,44 @@ tr.tot th,tr.tot td{font-weight:650;background:var(--bg);border-bottom:none}
 .iso{margin:5px 0 0;font-size:10.5px;line-height:1.35;color:var(--mute)}
 .msg{border:1px solid var(--line);border-left:3px solid #d97706;background:#fffbeb;border-radius:0 6px 6px 0;
  padding:14px 16px;font-size:13.5px;line-height:1.6}
+.who{display:flex;justify-content:flex-end;gap:12px;align-items:center;font-size:12px;color:var(--mute);margin:-18px 0 10px;min-height:18px}
+.who a,.who button{font:inherit;font-size:12px;color:var(--blue);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.signin{max-width:440px;border:1px solid var(--line);border-radius:8px;padding:22px 24px;margin:8px 0 24px}
+.signin h2{margin:0 0 6px}.signin p{margin:0 0 14px;font-size:13.5px;color:var(--mute)}
+.sirow{display:flex;gap:8px;flex-wrap:wrap}
+.sirow input{flex:1 1 220px;font:inherit;font-size:14px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px}
+.sirow button{font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+.signin .sist{margin:12px 0 0;color:var(--ink)}
+@media(min-width:561px){table.t{table-layout:fixed} table.t tr:first-child th:first-child{width:30%}}
+table.t.all{margin:0 0 16px}
 footer{margin-top:28px;color:var(--mute);font-size:11px;border-top:1px solid var(--line);padding-top:12px}
 footer a{color:var(--blue);text-decoration:none}
 @media(max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.tiles{grid-template-columns:1fr}body{padding:20px 14px 40px}
- table.t{font-size:12px} .sep{padding-left:8px!important}}</style></head><body><div class="wrap">
-<p class="kicker" id="kicker">Booking pipeline</p>
+ table.t{font-size:12px} .sep{padding-left:8px!important} td{font-size:11.5px;padding-left:5px} table.t th{font-size:12px}
+ table.t tr:first-child th,table.t tr.sh th{font-size:9.5px;letter-spacing:.02em}}</style></head><body><div class="wrap">
+<p class="kicker" id="kicker">Weekly performance</p>
 <h1>Paris</h1>
 <p class="sub" id="sub">Loading</p>
 <div class="bar"><nav class="nav"><a href="/pipeline/london/">London</a><a href="/pipeline/hk/">Hong Kong</a><a href="/pipeline/usa/">USA</a><a href="/pipeline/dubai/">Dubai</a><a href="/pipeline/paris/" class="on">Paris</a></nav>
 <div class="wk"><label for="wsel">Week</label><select id="wsel"></select></div></div>
+<div class="who" id="who"></div>
 <div id="cards"><div class="msg">Loading the figures.</div></div>
 <footer>Bookings created, confirmed reservations, counted by the date the booking was made. Each
 venue&rsquo;s channels are named under its name. Last year is the 364 day offset so weekdays match.
 Bookings for a date before the created week are left out and counted as late records. This page
-reads the database directly, so it is current as at the morning run.
+reads the database directly, so it is current as at the morning run. All bookings created counts
+every source except walk-ins; dinner is any booking arriving at 16:00 or later.
 <a href="/pipeline/">All markets</a> &middot; <a href="/paris/">Paris report suite</a></footer>
 </div>
+<script src="/pipeline/auth.js"></script>
 <script>
 const SLUG = "paris", MARKET = "Paris", CCY = "€";
 const CHLABEL = {"wg":"Website and Google Reserve",
                  "wg+ot":"Website, Google Reserve and OpenTable",
                  "wg+ot+rs":"Website, Google Reserve, OpenTable and Resy"};
+const CHSHORT = {"wg":"website and Google Reserve","wg+ot":"website, Google Reserve and OpenTable",
+                 "wg+ot+rs":"website, Google Reserve, OpenTable and Resy"};
 const MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -97,7 +113,7 @@ function delta(ty, ly, o) {
   const dp = o.dp === undefined ? 0 : o.dp;
   const fmt = v => v === null || v === undefined ? "n/a"
     : o.money ? CCY + Number(v).toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp})
-    : o.pp ? Number(v).toFixed(2) + "%" : N(v);
+    : o.pp ? Number(v).toFixed(o.ppdp ?? 2) + "%" : N(v);
   if ((ty === null || ty === undefined) && (ly === null || ly === undefined)) return ["","","m"];
   if (ly === null || ly === undefined) return ["n/c","n/c","m"];
   if (o.nc) return [fmt(ly),"n/c","m"];
@@ -106,7 +122,7 @@ function delta(ty, ly, o) {
   const x = Number(ty) - Number(ly);
   const good = o.inv ? x < 0 : x > 0;
   let s;
-  if (o.pp) s = (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2) + "pp";
+  if (o.pp) s = (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(o.ppdp ?? 2) + "pp";
   else if (o.money) s = (x >= 0 ? "+" : "−") + CCY + Math.abs(x).toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp});
   else s = (x >= 0 ? "+" : "−") + N(Math.abs(x));
   return [fmt(ly), s, x === 0 ? "m" : (good ? "g" : "r")];
@@ -162,6 +178,27 @@ function card(r, labels) {
       + `<td class="n sep">${N(w[3])}</td><td class="n ly">${cl}</td><td class="n ${ck}">${cc}</td></tr>`;
   });
 
+  // Every booking created (all sources but walk-ins) and dinner, with this venue's counted channels
+  // as a share of each. Shown once the morning run has filled the columns.
+  let allTable = "";
+  if (r.tot_ty !== null && r.tot_ty !== undefined) {
+    const share = (a, b) => a === null || a === undefined || !b ? null : 100 * a / b;
+    const pc = v => v === null ? "n/a" : v.toFixed(1) + "%";
+    let ar = "";
+    [["All bookings created", r.tot_ty, r.tot_ly, tB_ty, tB_ly],
+     ["Dinner, arriving 16:00 or later", r.din_ty, r.din_ly, r.ddin_ty, r.ddin_ly]].forEach(w => {
+      const [l1, c1, k1] = delta(w[1], w[2], {nc});
+      const s_ty = share(w[3], w[1]), s_ly = share(w[4], w[2]);
+      const [l2, c2, k2] = delta(s_ty, s_ly, {pp:true, nc, ppdp:1});
+      ar += `<tr><th>${esc(w[0])}</th><td class="n">${N(w[1])}</td><td class="n ly">${l1}</td><td class="n ${k1}">${c1}</td>`
+        + `<td class="n sep">${pc(s_ty)}</td><td class="n ly">${l2}</td><td class="n ${k2}">${c2}</td></tr>`;
+    });
+    allTable = `<table class="t all"><tr><th></th><th class="n" colspan="3">All channels</th>`
+      + `<th class="n sep" colspan="3">Share from ${esc((CHSHORT[r.channels] || "counted channels"))}</th></tr>`
+      + `<tr class="sh"><th>Bookings created this week</th><th class="n">2026</th><th class="n">2025</th><th class="n">Chg</th>`
+      + `<th class="n sep">2026</th><th class="n">2025</th><th class="n">Chg</th></tr>` + ar + `</table>`;
+  }
+
   const [, hb, kb] = delta(tB_ty, tB_ly, {nc});
   const [, hc, kc] = delta(tC_ty, tC_ly, {nc});
 
@@ -196,7 +233,7 @@ function card(r, labels) {
     + `<tr class="sh"><th>By the week they are for</th>`
     + `<th class="n">2026</th><th class="n">2025</th><th class="n">Chg</th>`
     + `<th class="n sep">2026</th><th class="n">2025</th><th class="n">Chg</th></tr>`
-    + rows + `</table><div class="tiles">${tiles}</div></section>`;
+    + rows + `</table>` + allTable + `<div class="tiles">${tiles}</div></section>`;
 }
 
 let PAYLOAD = null;
@@ -206,7 +243,8 @@ function render(weekKey) {
   const rows = PAYLOAD.rows.filter(r => r.week_key === wk.key)
                            .sort((a,b) => a.venue_order - b.venue_order);
   const mon = D(wk.monday), lymon = D(wk.ly_monday);
-  document.getElementById("kicker").textContent = "Booking pipeline · ISO week " + wk.key.slice(1);
+  document.getElementById("kicker").textContent = "Weekly performance · w/c " + mon.getUTCDate() + " "
+    + SHORT[mon.getUTCMonth()] + " " + mon.getUTCFullYear();
   const asof = PAYLOAD.updated
     ? new Date(PAYLOAD.updated).toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"})
     : "unknown";
@@ -225,12 +263,24 @@ function render(weekKey) {
     : `<div class="msg">No venues for ${esc(wk.key)}.</div>`;
 }
 
+function whoBar(v) {
+  const el = document.getElementById("who");
+  if (!v) { el.innerHTML = ""; return; }
+  el.innerHTML = `<span>${esc(v.email)}</span>` + (v.is_admin ? `<a href="/pipeline/access/">Manage access</a>` : "")
+    + `<button type="button" id="signout">Sign out</button>`;
+  document.getElementById("signout").addEventListener("click", AquaAuth.signOut);
+  // Only the markets this viewer may open stay in the tabs.
+  document.querySelectorAll(".nav a").forEach(a => {
+    const slug = a.getAttribute("href").split("/")[2];
+    if (!v.markets.includes(slug)) a.remove();
+  });
+}
+
 async function boot() {
   const cards = document.getElementById("cards");
   try {
-    const res = await fetch("/.netlify/functions/booking-pipeline?m=" + SLUG, {cache: "no-store"});
-    const p = await res.json();
-    if (!res.ok || p.error) throw new Error(p.error || ("HTTP " + res.status));
+    const p = await AquaAuth.authFetch("/.netlify/functions/booking-pipeline?m=" + SLUG);
+    whoBar(p.viewer);
     if (!p.rows.length) {
       cards.innerHTML = `<div class="msg"><strong>No data yet.</strong> The morning run has not written
         ${esc(MARKET)} figures to the database. Nothing is wrong with the page.</div>`;
@@ -241,9 +291,15 @@ async function boot() {
     render(p.weeks[0].key);
     document.getElementById("wsel").addEventListener("change", e => render(e.target.value));
   } catch (e) {
+    document.getElementById("sub").textContent = "";
+    if (e.status === 401) { document.querySelector(".wk").style.display = "none"; AquaAuth.signInForm(cards); return; }
+    if (e.status === 403) {
+      cards.innerHTML = `<div class="msg"><strong>No access to ${esc(MARKET)}.</strong> ${esc(e.message)}</div>`;
+      try { whoBar(await AquaAuth.authFetch("/.netlify/functions/booking-pipeline?m=me")); } catch {}
+      return;
+    }
     cards.innerHTML = `<div class="msg"><strong>Could not load the figures.</strong> `
       + esc(String(e.message || e)) + `</div>`;
-    document.getElementById("sub").textContent = "Data unavailable";
   }
 }
 boot();

@@ -4,7 +4,7 @@ https://aquareports.netlify.app: four live pages per market, each reading Supaba
 
 | Page | Path | Markets | Data |
 |---|---|---|---|
-| Booking pipeline | `/pipeline/<market>/` | all five | `public.booking_pipeline`, rewritten each morning |
+| Weekly performance (sign-in, access by market at `/pipeline/access/`) | `/pipeline/<market>/` | all five | `public.booking_pipeline`, rewritten each morning; `public.report_access` |
 | Covers pace tracker | `/<market>-pace-tracker` | London, Hong Kong, USA | pace materialised views, refreshed by pg_cron |
 | Daily bookings | `/london/daily/` | London | covers view (pg_cron) and `public.london_daily_ga4`, written each morning |
 | Ads monitor | `/ads/<market>/` | all five | `public.ads_monitor`, written each morning (Meta, Google, SevenRooms by ISO week) |
