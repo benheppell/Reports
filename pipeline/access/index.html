@@ -41,13 +41,11 @@ footer{margin-top:28px;color:var(--mute);font-size:11px;border-top:1px solid var
 footer a{color:var(--blue);text-decoration:none}
 @media(max-width:640px){.add{grid-template-columns:1fr} .tbl{overflow-x:auto}}
 </style></head><body><div class="wrap">
-<p class="kicker">Weekly performance</p>
+<p class="kicker">Aqua reports</p>
 <h1>Report access</h1>
-<p class="sub">Who can sign in, and which markets each person sees. Changes apply on their next page load.</p>
-<div class="who" id="who"></div>
+<p class="sub">Who can sign in to the Aqua reports, and which markets each person sees. <b>All</b> covers every market, including any added later. Admins also see this page. Changes apply within a minute.</p>
 <div id="main"><div class="msg">Loading.</div></div>
-<footer>People sign in with a link sent to their email; there are no passwords. Admins see every market
-and can open this page. <a href="/pipeline/">Weekly performance</a></footer>
+<footer>People sign in with a link sent to their email; there are no passwords. A sign-in lasts 30 days on that device. <a href="/">All reports</a></footer>
 </div>
 <script src="/pipeline/auth.js"></script>
 <script>
@@ -56,43 +54,53 @@ const API = "/.netlify/functions/report-access";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let DATA = null;
 
-function ticks(name, on, admin) {
-  return DATA.markets.map(m => `<label><input type="checkbox" name="${name}" value="${m}"${on.includes(m) || admin ? " checked" : ""}${admin ? " disabled" : ""}> ${NAMES[m]}</label>`).join("");
+function ticks(name) {
+  return DATA.markets.map(m => `<label><input type="checkbox" name="${name}" value="${m}"> ${NAMES[m]}</label>`).join("");
 }
 
+const isAll = p => p.is_admin || p.markets.includes("*");
+
 function render() {
-  const rows = DATA.people.map(p => `<tr data-email="${esc(p.email)}"><td class="e">${esc(p.email)}</td>`
-    + DATA.markets.map(m => `<td class="c"><input type="checkbox" data-m="${m}"${p.is_admin || p.markets.includes(m) ? " checked" : ""}${p.is_admin ? " disabled" : ""} aria-label="${NAMES[m]}"></td>`).join("")
-    + `<td class="c"><input type="checkbox" data-admin${p.is_admin ? " checked" : ""}${p.email === DATA.me ? " disabled" : ""} aria-label="Admin"></td>`
-    + `<td class="c">${p.email === DATA.me ? "" : `<button class="x" data-del>Remove</button>`}</td></tr>`).join("");
+  const rows = DATA.people.map(p => {
+    const all = isAll(p);
+    return `<tr data-email="${esc(p.email)}"><td class="e">${esc(p.email)}</td>`
+      + `<td class="c"><input type="checkbox" data-all${all ? " checked" : ""}${p.is_admin ? " disabled" : ""} aria-label="All markets"></td>`
+      + DATA.markets.map(m => `<td class="c"><input type="checkbox" data-m="${m}"${all || p.markets.includes(m) ? " checked" : ""}${all ? " disabled" : ""} aria-label="${NAMES[m]}"></td>`).join("")
+      + `<td class="c"><input type="checkbox" data-admin${p.is_admin ? " checked" : ""}${p.email === DATA.me ? " disabled" : ""} aria-label="Admin"></td>`
+      + `<td class="c">${p.email === DATA.me ? "" : `<button class="x" data-del>Remove</button>`}</td></tr>`;
+  }).join("");
   document.getElementById("main").innerHTML = `
     <section class="card"><h2>Add someone</h2>
       <form id="addf"><div class="add"><input type="email" id="nemail" required placeholder="name@company.com">
       <button class="p" type="submit">Add</button></div>
-      <div class="ticks">${ticks("nm", [], false)}<label><input type="checkbox" id="nadmin"> Admin</label></div>
+      <div class="ticks"><label><input type="checkbox" id="nall"> <b>All markets</b></label>${ticks("nm")}<label><input type="checkbox" id="nadmin"> Admin</label></div>
       <p class="st" id="addst"></p></form></section>
     <section class="card tbl"><h2>${DATA.people.length} ${DATA.people.length === 1 ? "person" : "people"}</h2>
-      <table><tr><th>Email</th>${DATA.markets.map(m => `<th class="c">${NAMES[m]}</th>`).join("")}<th class="c">Admin</th><th></th></tr>${rows}</table>
+      <table><tr><th>Email</th><th class="c">All</th>${DATA.markets.map(m => `<th class="c">${NAMES[m]}</th>`).join("")}<th class="c">Admin</th><th></th></tr>${rows}</table>
       <p class="st" id="listst"></p></section>`;
+
+  const nall = document.getElementById("nall");
+  nall.addEventListener("change", () => document.querySelectorAll('input[name="nm"]').forEach(x => { x.disabled = nall.checked; x.checked = nall.checked; }));
 
   document.getElementById("addf").addEventListener("submit", async ev => {
     ev.preventDefault();
     const st = document.getElementById("addst");
-    const markets = [...document.querySelectorAll('input[name="nm"]:checked')].map(x => x.value);
     const is_admin = document.getElementById("nadmin").checked;
-    if (!markets.length && !is_admin) { st.className = "st r"; st.textContent = "Tick at least one market."; return; }
+    const markets = nall.checked ? ["*"] : [...document.querySelectorAll('input[name="nm"]:checked')].map(x => x.value);
+    if (!markets.length && !is_admin) { st.className = "st r"; st.textContent = "Tick at least one market, or All markets."; return; }
     try {
       await AquaAuth.authFetch(API, {method: "POST", headers: {"content-type": "application/json"},
         body: JSON.stringify({email: document.getElementById("nemail").value, markets, is_admin})});
       await load(); const s2 = document.getElementById("addst");
-      s2.className = "st g"; s2.textContent = "Added. They can sign in at /pipeline/ with that email.";
+      s2.className = "st g"; s2.textContent = "Added. They can sign in at aquareports.netlify.app with that email.";
     } catch (e) { st.className = "st r"; st.textContent = e.message; }
   });
 
   document.querySelectorAll("tr[data-email]").forEach(tr => {
     const email = tr.dataset.email, st = () => document.getElementById("listst");
     const save = async () => {
-      const markets = [...tr.querySelectorAll("input[data-m]:checked")].map(x => x.dataset.m);
+      const all = tr.querySelector("input[data-all]").checked;
+      const markets = all ? ["*"] : [...tr.querySelectorAll("input[data-m]:checked")].map(x => x.dataset.m);
       const is_admin = tr.querySelector("input[data-admin]").checked;
       try {
         await AquaAuth.authFetch(API, {method: "POST", headers: {"content-type": "application/json"},
@@ -121,9 +129,6 @@ async function load() {
   const main = document.getElementById("main");
   try {
     await load();
-    const who = document.getElementById("who");
-    who.innerHTML = `<span>${esc(DATA.me)}</span><a href="/pipeline/">Reports</a><button type="button" id="signout">Sign out</button>`;
-    document.getElementById("signout").addEventListener("click", AquaAuth.signOut);
   } catch (e) {
     if (e.status === 401) AquaAuth.signInForm(main);
     else main.innerHTML = `<div class="msg">${esc(e.message)}</div>`;

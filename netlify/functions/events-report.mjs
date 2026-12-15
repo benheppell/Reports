@@ -6,13 +6,15 @@
 //            add &m=paris for Aqua Kyoto Paris (default london)
 // Team-level figures are never served here; they only go in the emailed report.
 
-export default async (req) => {
+import { guard } from "../lib/auth.mjs";
+
+const handler = async (req) => {
   const json = (obj, status) =>
     new Response(JSON.stringify(obj), {
       status,
       headers: {
         "content-type": "application/json",
-        "cache-control": status === 200 ? "public, max-age=600, s-maxage=600" : "no-store",
+        "cache-control": status === 200 ? "private, max-age=600" : "no-store",
       },
     });
 
@@ -46,3 +48,6 @@ export default async (req) => {
     return json({ error: `Upstream error: ${String(e).slice(0, 300)}` }, 502);
   }
 };
+
+// Signed-in viewers with access to the market only (netlify/lib/auth.mjs).
+export default guard(req => new URL(req.url).searchParams.get("m") || "london", handler);

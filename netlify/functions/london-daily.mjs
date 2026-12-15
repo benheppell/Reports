@@ -6,14 +6,16 @@
 // Endpoint: /.netlify/functions/london-daily            -> yesterday, Europe/London
 //           /.netlify/functions/london-daily?d=2026-09-14
 
-export default async (req) => {
+import { guard } from "../lib/auth.mjs";
+
+const handler = async (req) => {
   const json = (obj, status) =>
     new Response(JSON.stringify(obj), {
       status,
       headers: {
         "content-type": "application/json",
         // Short cache: the matview refreshes four times an hour.
-        "cache-control": status === 200 ? "public, max-age=300, s-maxage=300" : "no-store",
+        "cache-control": status === 200 ? "private, max-age=300" : "no-store",
       },
     });
 
@@ -58,3 +60,6 @@ export default async (req) => {
     return json({ error: `Upstream error: ${String(e).slice(0, 300)}` }, 502);
   }
 };
+
+// Signed-in viewers with access to the market only (netlify/lib/auth.mjs).
+export default guard(() => "london", handler);

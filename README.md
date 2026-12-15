@@ -4,7 +4,7 @@ https://aquareports.netlify.app: four live pages per market, each reading Supaba
 
 | Page | Path | Markets | Data |
 |---|---|---|---|
-| Weekly performance (sign-in, access by market at `/pipeline/access/`) | `/pipeline/<market>/` | all five | `public.booking_pipeline`, rewritten each morning; `public.report_access` |
+| Weekly performance | `/pipeline/<market>/` | all five | `public.booking_pipeline`, rewritten each morning; `public.report_access` |
 | Covers pace tracker | `/<market>-pace-tracker` | London, Hong Kong, USA | pace materialised views, refreshed by pg_cron |
 | Daily bookings | `/london/daily/` | London | covers view (pg_cron) and `public.london_daily_ga4`, written each morning |
 | Ads monitor | `/ads/<market>/` | all five | `public.ads_monitor`, written each morning (Meta, Google, SevenRooms by ISO week) |
@@ -25,3 +25,17 @@ week rules: Monday to Sunday, year on year minus 364 days.
 
 The weekly and monthly static reports were retired on 5 November 2026; they remain in git history
 (commit `f4d3a72` is the last that has them).
+
+## Sign-in
+
+Every page and data feed is behind sign-in. People sign in with an emailed link (Supabase Auth);
+the session is kept in HttpOnly cookies set by `report-auth`.
+- `netlify/edge-functions/gate.js` runs in front of every page: no session goes to `/signin/`, a
+  market the viewer is not allowed shows a "no access" page. The market comes from the path.
+- `netlify/lib/auth.mjs` `guard()` wraps every data feed and checks the same thing.
+- `public.report_access`: one row per email, `markets` (`*` = every market, including new ones),
+  `is_admin` (every market, plus managing access at `/pipeline/access/`).
+- `account.js` is added to every page at build time: the signed-in bar, and links to markets the
+  viewer cannot open are hidden.
+- A new market needs adding to `MARKETS` in `netlify/lib/auth.mjs`, `gate.js` and `account.js`.
+

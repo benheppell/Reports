@@ -4,14 +4,16 @@
 // Requires Netlify env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // Endpoint: /.netlify/functions/ecom-report?site=aqualuna
 
+import { guard } from "../lib/auth.mjs";
+
 const SITES = ["aqualuna"];
 
-export default async (req) => {
+const handler = async (req) => {
   const json = (obj, status) =>
     new Response(JSON.stringify(obj), {
       status,
       headers: { "content-type": "application/json",
-        "cache-control": status === 200 ? "public, max-age=600, s-maxage=600" : "no-store" },
+        "cache-control": status === 200 ? "private, max-age=600" : "no-store" },
     });
   const site = new URL(req.url).searchParams.get("site") || "aqualuna";
   if (!SITES.includes(site)) return json({ error: `Bad site. Use one of ${SITES.join(", ")}.` }, 400);
@@ -29,3 +31,6 @@ export default async (req) => {
     return json({ error: `Upstream error: ${String(e).slice(0, 300)}` }, 502);
   }
 };
+
+// Signed-in viewers with access to the market only (netlify/lib/auth.mjs).
+export default guard(() => "hk", handler);
