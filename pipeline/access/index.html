@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report access</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>:root{--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--g:#15803d;--r:#b91c1c;--bg:#f9fafb;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;padding:30px 20px 48px;background:#fff;color:var(--ink);
+ font:15px/1.55 'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+h1{font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:650;margin:0 0 6px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 20px}
+.who{display:flex;justify-content:flex-end;gap:12px;align-items:center;font-size:12px;color:var(--mute);margin:0 0 10px;min-height:18px}
+.who a,.who button{font:inherit;font-size:12px;color:var(--blue);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.card{border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 18px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);padding:0 8px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+th.c,td.c{text-align:center}
+td.e{word-break:break-all}
+input[type=email]{font:inherit;font-size:14px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;width:100%}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+button.p{font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+button.x{font:inherit;font-size:12.5px;color:var(--r);background:none;border:0;cursor:pointer;padding:0}
+.add{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.ticks{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 0;font-size:13.5px}
+.ticks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.st{font-size:13px;margin:10px 0 0;min-height:20px}
+.st.r{color:var(--r)} .st.g{color:var(--g)}
+.msg{border:1px solid var(--line);border-left:3px solid #d97706;background:#fffbeb;border-radius:0 6px 6px 0;padding:14px 16px;font-size:13.5px}
+.signin{max-width:440px;border:1px solid var(--line);border-radius:8px;padding:22px 24px;margin:8px 0 24px}
+.signin p{margin:0 0 14px;font-size:13.5px;color:var(--mute)}
+.sirow{display:flex;gap:8px;flex-wrap:wrap}
+.sirow input{flex:1 1 220px;font:inherit;font-size:14px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px}
+.sirow button{font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+.signin .sist{margin:12px 0 0;color:var(--ink)}
+footer{margin-top:28px;color:var(--mute);font-size:11px;border-top:1px solid var(--line);padding-top:12px}
+footer a{color:var(--blue);text-decoration:none}
+@media(max-width:640px){.add{grid-template-columns:1fr} .tbl{overflow-x:auto}}
+</style></head><body><div class="wrap">
+<p class="kicker">Weekly performance</p>
+<h1>Report access</h1>
+<p class="sub">Who can sign in, and which markets each person sees. Changes apply on their next page load.</p>
+<div class="who" id="who"></div>
+<div id="main"><div class="msg">Loading.</div></div>
+<footer>People sign in with a link sent to their email; there are no passwords. Admins see every market
+and can open this page. <a href="/pipeline/">Weekly performance</a></footer>
+</div>
+<script src="/pipeline/auth.js"></script>
+<script>
+const NAMES = {london:"London", hk:"Hong Kong", usa:"USA", dubai:"Dubai", paris:"Paris"};
+const API = "/.netlify/functions/report-access";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let DATA = null;
+
+function ticks(name, on, admin) {
+  return DATA.markets.map(m => `<label><input type="checkbox" name="${name}" value="${m}"${on.includes(m) || admin ? " checked" : ""}${admin ? " disabled" : ""}> ${NAMES[m]}</label>`).join("");
+}
+
+function render() {
+  const rows = DATA.people.map(p => `<tr data-email="${esc(p.email)}"><td class="e">${esc(p.email)}</td>`
+    + DATA.markets.map(m => `<td class="c"><input type="checkbox" data-m="${m}"${p.is_admin || p.markets.includes(m) ? " checked" : ""}${p.is_admin ? " disabled" : ""} aria-label="${NAMES[m]}"></td>`).join("")
+    + `<td class="c"><input type="checkbox" data-admin${p.is_admin ? " checked" : ""}${p.email === DATA.me ? " disabled" : ""} aria-label="Admin"></td>`
+    + `<td class="c">${p.email === DATA.me ? "" : `<button class="x" data-del>Remove</button>`}</td></tr>`).join("");
+  document.getElementById("main").innerHTML = `
+    <section class="card"><h2>Add someone</h2>
+      <form id="addf"><div class="add"><input type="email" id="nemail" required placeholder="name@company.com">
+      <button class="p" type="submit">Add</button></div>
+      <div class="ticks">${ticks("nm", [], false)}<label><input type="checkbox" id="nadmin"> Admin</label></div>
+      <p class="st" id="addst"></p></form></section>
+    <section class="card tbl"><h2>${DATA.people.length} ${DATA.people.length === 1 ? "person" : "people"}</h2>
+      <table><tr><th>Email</th>${DATA.markets.map(m => `<th class="c">${NAMES[m]}</th>`).join("")}<th class="c">Admin</th><th></th></tr>${rows}</table>
+      <p class="st" id="listst"></p></section>`;
+
+  document.getElementById("addf").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const st = document.getElementById("addst");
+    const markets = [...document.querySelectorAll('input[name="nm"]:checked')].map(x => x.value);
+    const is_admin = document.getElementById("nadmin").checked;
+    if (!markets.length && !is_admin) { st.className = "st r"; st.textContent = "Tick at least one market."; return; }
+    try {
+      await AquaAuth.authFetch(API, {method: "POST", headers: {"content-type": "application/json"},
+        body: JSON.stringify({email: document.getElementById("nemail").value, markets, is_admin})});
+      await load(); const s2 = document.getElementById("addst");
+      s2.className = "st g"; s2.textContent = "Added. They can sign in at /pipeline/ with that email.";
+    } catch (e) { st.className = "st r"; st.textContent = e.message; }
+  });
+
+  document.querySelectorAll("tr[data-email]").forEach(tr => {
+    const email = tr.dataset.email, st = () => document.getElementById("listst");
+    const save = async () => {
+      const markets = [...tr.querySelectorAll("input[data-m]:checked")].map(x => x.dataset.m);
+      const is_admin = tr.querySelector("input[data-admin]").checked;
+      try {
+        await AquaAuth.authFetch(API, {method: "POST", headers: {"content-type": "application/json"},
+          body: JSON.stringify({email, markets, is_admin})});
+        await load(); st().className = "st g"; st().textContent = `Saved ${email}.`;
+      } catch (e) { st().className = "st r"; st().textContent = e.message; }
+    };
+    tr.querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", save));
+    const del = tr.querySelector("[data-del]");
+    if (del) del.addEventListener("click", async () => {
+      if (!confirm(`Remove ${email}? They will no longer be able to sign in.`)) return;
+      try {
+        await AquaAuth.authFetch(API, {method: "DELETE", headers: {"content-type": "application/json"}, body: JSON.stringify({email})});
+        await load(); st().className = "st g"; st().textContent = `Removed ${email}.`;
+      } catch (e) { st().className = "st r"; st().textContent = e.message; }
+    });
+  });
+}
+
+async function load() {
+  DATA = await AquaAuth.authFetch(API);
+  render();
+}
+
+(async () => {
+  const main = document.getElementById("main");
+  try {
+    await load();
+    const who = document.getElementById("who");
+    who.innerHTML = `<span>${esc(DATA.me)}</span><a href="/pipeline/">Reports</a><button type="button" id="signout">Sign out</button>`;
+    document.getElementById("signout").addEventListener("click", AquaAuth.signOut);
+  } catch (e) {
+    if (e.status === 401) AquaAuth.signInForm(main);
+    else main.innerHTML = `<div class="msg">${esc(e.message)}</div>`;
+  }
+})();
+</script>
+</body></html>
