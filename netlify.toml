@@ -17,11 +17,8 @@
 
 # Guest cohort analysis: its own Netlify site (aquacohortanalysis), shown here under London so it
 # sits in the London dashboard and behind the same sign-in. Proxied, so it updates when that site does.
-[[redirects]]
-  from = "/london/cohort"
-  to = "/london/cohort/"
-  status = 301
-
+# No separate rule for "/london/cohort" without the slash: Netlify matches paths with or without
+# a trailing slash, so a slash-adding 301 loops on the slashed address too.
 [[redirects]]
   from = "/london/cohort/*"
   to = "https://aquacohortanalysis.netlify.app/:splat"
