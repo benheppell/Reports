@@ -20,6 +20,11 @@ on:
   schedule:
     - cron: "47 5 * * *"        # 05:47 UTC: after the day has closed in HK, before London's morning
   workflow_dispatch:
+    inputs:
+      pipeline_weeks:
+        description: "Booking pipeline: weeks to rebuild (13 = backfill the whole page)"
+        required: false
+        default: "5"
 
 concurrency:
   group: daily-data
@@ -55,7 +60,7 @@ jobs:
         id: pipeline
         timeout-minutes: 25
         continue-on-error: true
-        run: python -u -m aqua.jobs.booking_pipeline $WRITE
+        run: python -u -m aqua.jobs.booking_pipeline $WRITE --weeks ${{ inputs.pipeline_weeks || '5' }}
 
       - name: Ads monitor
         id: ads
