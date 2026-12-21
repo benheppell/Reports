@@ -203,8 +203,10 @@ function card(r, labels) {
 
   const cpa_ty = r.spend_ty !== null && r.wgb_ty ? r.spend_ty / r.wgb_ty : null;
   const cpa_ly = r.spend_ly !== null && r.wgb_ly ? r.spend_ly / r.wgb_ly : null;
-  const cv_ty = r.web_ty !== null && r.sess_ty ? 100 * r.web_ty / r.sess_ty : null;
-  const cv_ly = r.web_ly !== null && r.sess_ly ? 100 * r.web_ly / r.sess_ly : null;
+  // GA4 over GA4: completed bookings (sevenrooms_booking_complete, new bookings only) / sessions.
+  // A week with no GA4 bookings recorded is shown as n/a (tracking gap), never 0%.
+  const cv_ty = r.ga4b_ty && r.sess_ty ? 100 * r.ga4b_ty / r.sess_ty : null;
+  const cv_ly = r.ga4b_ly && r.sess_ly ? 100 * r.ga4b_ly / r.sess_ly : null;
   const money = v => v === null ? "n/a"
     : CCY + Number(v).toLocaleString("en-GB",{minimumFractionDigits:0,maximumFractionDigits:0});
   const money2 = v => v === null ? "n/a"
@@ -218,7 +220,7 @@ function card(r, labels) {
   d = delta(r.sess_ty, r.sess_ly, {nc});
   tiles += tile("Sessions", r.sess_ty === null ? "n/a" : N(r.sess_ty), d[0], d[1], d[2], nt.sessions);
   d = delta(cv_ty, cv_ly, {pp:true, nc});
-  tiles += tile("Website conv rate", cv_ty === null ? "n/a" : cv_ty.toFixed(2) + "%", d[0], d[1], d[2], nt.conv);
+  tiles += tile("Website conv rate", cv_ty === null ? "n/a" : cv_ty.toFixed(2) + "%", d[0], d[1], d[2], nt.conv || "GA4 bookings ÷ GA4 sessions");
   d = delta(r.brand_ty, r.brand_ly, {nc});
   tiles += tile("Brand searches", r.brand_ty === null ? "n/a" : N(r.brand_ty), d[0], d[1], d[2],
                 nt.brand || labels[r.venue]);

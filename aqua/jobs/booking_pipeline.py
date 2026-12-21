@@ -26,7 +26,7 @@ from pathlib import Path
 
 from ..dates import Week, last_completed_monday
 from ..sources import meta as meta_src
-from ..sources.ga4 import _and, _path_filter, _run
+from ..sources.ga4 import _and, _path_filter, _run, bookings_by_week
 from ..sources.gomarble import GoMarble
 from ..sources.google_ads import GoogleAds
 from ..sources.sevenrooms import SevenRooms
@@ -74,7 +74,10 @@ CHANNELS = {"wg": {"web", "gr"}, "wg+ot": {"web", "gr", "ot"}, "wg+ot+rs": {"web
 
 
 def load():
-    markets = {m["slug"]: m for m in tomllib.loads((CFG / "markets.toml").read_text())["market"]}
+    cfg = tomllib.loads((CFG / "markets.toml").read_text())
+    markets = {m["slug"]: m for m in cfg["market"]}
+    for m in markets.values():
+        m["_defaults"] = cfg["defaults"]
     return markets, tomllib.loads((CFG / "pipeline.toml").read_text())
 
 
@@ -143,6 +146,13 @@ def sessions(gm: GoMarble, v: dict, weeks: list[Week]) -> dict[date, int]:
     return pull(_and(_path_filter(v.get("ga4_path"), None)))
 
 
+def ga4_bookings(gm: GoMarble, v: dict, weeks: list[Week], dflt: dict) -> dict[date, float]:
+    """GA4 completed bookings (create path only) per week, the numerator of the website conversion
+    rate since 21 Dec 2026, so the rate is GA4 over GA4."""
+    by = bookings_by_week(gm, v, weeks, dflt["ga4_event"], dflt["ga4_exclude_paths"])
+    return {w.monday: by.get(w.folder) for w in weeks}
+
+
 def brand(gm: GoMarble, sites, regex: str, weeks: list[Week]) -> dict[date, int]:
     out: dict[date, int] = defaultdict(int)
     for site in [sites] if isinstance(sites, str) else sites:
@@ -188,6 +198,7 @@ def build_market(market: dict, pcfg: dict, weeks: list[Week], gm, gads, sr, toda
                 return None
 
         sess = {k: get(f"sessions {k}", sessions, gm, v, ws) for k, ws in (("ty", weeks), ("ly", ly))}
+        g4b = {k: get(f"GA4 bookings {k}", ga4_bookings, gm, v, ws, market["_defaults"]) for k, ws in (("ty", weeks), ("ly", ly))}
         spd = {k: None if p.get("spend_null") else get(f"spend {k}", spend, gm, gads, v, ws)
                for k, ws in (("ty", weeks), ("ly", ly))}
         brd = {k: get(f"brand {k}", brand, gm, p["brand_site"], p["brand_regex"], ws) if p.get("brand_site") else None
@@ -207,6 +218,8 @@ def build_market(market: dict, pcfg: dict, weeks: list[Week], gm, gads, sr, toda
                  "spend_ly": None if spd["ly"] is None or p.get("spend_ly_null") else round(spd["ly"].get(lw.monday, 0.0), 2),
                  "sess_ty": None if sess["ty"] is None else sess["ty"].get(w.monday, 0),
                  "sess_ly": None if sess["ly"] is None else sess["ly"].get(lw.monday, 0),
+                 "ga4b_ty": None if g4b["ty"] is None else round(g4b["ty"].get(w.monday) or 0.0, 1),
+                 "ga4b_ly": None if g4b["ly"] is None else round(g4b["ly"].get(lw.monday) or 0.0, 1),
                  "brand_ty": None if brd["ty"] is None else brd["ty"].get(w.monday, 0),
                  "brand_ly": None if brd["ly"] is None or p.get("brand_ly_null") else brd["ly"].get(lw.monday, 0),
                  "notes": json.dumps(notes)}
@@ -221,7 +234,7 @@ def build_market(market: dict, pcfg: dict, weeks: list[Week], gm, gads, sr, toda
 COLS = ["market", "venue", "week_key", "monday", "ly_monday", "channels", "not_comparable", "venue_order",
         "b1_ty", "c1_ty", "b2_ty", "c2_ty", "b3_ty", "c3_ty", "b1_ly", "c1_ly", "b2_ly", "c2_ly", "b3_ly", "c3_ly",
         "wgb_ty", "wgb_ly", "web_ty", "web_ly", "late_ty", "late_ly", "spend_ty", "spend_ly", "sess_ty", "sess_ly",
-        "brand_ty", "brand_ly", "tot_ty", "tot_ly", "din_ty", "din_ly", "ddin_ty", "ddin_ly", "notes"]
+        "ga4b_ty", "ga4b_ly", "brand_ty", "brand_ly", "tot_ty", "tot_ly", "din_ty", "din_ly", "ddin_ty", "ddin_ly", "notes"]
 NUM = [c for c in COLS[8:-1]]
 
 
