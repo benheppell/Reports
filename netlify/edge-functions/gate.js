@@ -76,6 +76,19 @@ const page = (status, title, body) => new Response(`<!DOCTYPE html><html lang="e
 <body><div class="w"><h1>${title}</h1>${body}</div></body></html>`,
   { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
 
+// The cohort app has its own password login. When it holds no session yet, send the viewer
+// (already signed in here) to cohort-sso, which hands the app a session for the same email.
+// sessionStorage stops a loop if that fails: the app's own login then shows as before.
+const SSO = `<script>(function(){try{if(location.hash.indexOf("access_token")<0&&!localStorage.getItem("supabase.auth.token")&&!sessionStorage.getItem("aqua_sso")){sessionStorage.setItem("aqua_sso","1");location.replace("/.netlify/functions/cohort-sso")}}catch(e){}})()</script>`;
+
+async function withCohortSso(res) {
+  const html = await res.text();
+  const out = html.includes("<head>") ? html.replace("<head>", "<head>" + SSO) : SSO + html;
+  const h = new Headers(res.headers);
+  h.delete("content-length"); h.delete("content-encoding"); h.delete("etag");
+  return new Response(out, { status: res.status, headers: h });
+}
+
 export default async (req, context) => {
   const url = new URL(req.url);
   const c = cookies(req);
@@ -103,6 +116,9 @@ export default async (req, context) => {
     // Gated pages are per viewer; keep shared caches out of it.
     res = new Response(res.body, res);
     res.headers.set("cache-control", "private, no-store");
+    if (url.pathname.startsWith("/london/cohort") && (res.headers.get("content-type") || "").includes("text/html")) {
+      res = await withCohortSso(res);
+    }
   }
   if (fresh) {
     res.headers.append("set-cookie", `${AT}=${encodeURIComponent(fresh.access_token)}; ${base}`);
